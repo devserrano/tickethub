@@ -59,7 +59,11 @@ management:
         include: health,info
 
 springdoc:
+  # La documentación de la API solo se publica si SWAGGER_ENABLED=true (en local). En producción queda apagada.
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /swagger-ui.html
 
 app:
@@ -69,7 +73,7 @@ app:
     admin-password: ${ADMIN_PASSWORD:}
     demo-password: ${DEMO_PASSWORD:}
   jwt:
-    secret: ${JWT_SECRET:cambia-este-secreto-en-produccion-debe-tener-32-bytes-o-mas}
+    secret: ${JWT_SECRET}   # sin valor por defecto a propósito: si falta, la app no arranca (un secreto público permitiría falsificar tokens)
     expiration-minutes: 60
   storage:
     endpoint: ${S3_ENDPOINT:http://localhost:9000}
