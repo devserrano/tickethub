@@ -20,9 +20,13 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
-/** Una fila de la tabla `users`. Cada atributo es una columna. */
+/**
+ * Una fila de la tabla `usuarios`. Los atributos se llaman igual que las columnas (camelCase),
+ * por eso casi no hace falta @Column. Los datos del bloqueo vigente viven aquí (BLO-03); el historial,
+ * en la bitácora administrativa.
+ */
 @Entity
-@Table(name = "users")
+@Table(name = "usuarios")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -32,31 +36,55 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL genera el id (AUTO_INCREMENT)
+    @Column(name = "idUsuario")
     private Long id;
 
-    @Column(nullable = false, length = 100)
-    private String name;
+    /** 4000 + id. Se asigna después de guardar, con un valor temporal único mientras tanto (R5). */
+    @Column(nullable = false, unique = true, length = 20)
+    private String numeroUsuario;
+
+    @Column(nullable = false, length = 80)
+    private String nombres;
+
+    @Column(nullable = false, length = 50)
+    private String apellidoPaterno;
+
+    @Column(length = 50)
+    private String apellidoMaterno;
 
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(name = "password_hash", nullable = false) // en SQL es snake_case, en Java camelCase
-    private String passwordHash; // nunca la contraseña en claro, solo el hash BCrypt
+    @Column(length = 20)
+    private String telefono;
 
-    @Enumerated(EnumType.STRING) // guarda "ADMIN", no el número 3
+    @Column(nullable = false)
+    private String passHash; // nunca la contraseña en claro, solo el hash BCrypt
+
+    @Enumerated(EnumType.STRING) // guarda "ADMINISTRADOR", no el número 3
     @JdbcTypeCode(SqlTypes.VARCHAR) // la columna es VARCHAR, no un ENUM nativo de MySQL
     @Column(nullable = false, length = 20)
-    private Role role;
+    private Role rol;
 
     @Builder.Default
     @Column(nullable = false)
-    private boolean active = true;
+    private boolean bloqueado = false;
+
+    @Column(length = 10)
+    private String tipoBloqueo; // BLOQUEO o BAJA
+
+    @Column(length = 500)
+    private String motivoBloqueo;
+
+    private Instant bloqueadoEn;
+
+    private Long idAdministradorBloqueo;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+    @Column(nullable = false, updatable = false)
+    private Instant creadoEn;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @Column(nullable = false)
+    private Instant actualizadoEn;
 }

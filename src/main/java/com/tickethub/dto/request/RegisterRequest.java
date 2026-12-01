@@ -7,8 +7,15 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
         @NotBlank(message = "El nombre es obligatorio")
-        @Size(max = 100, message = "El nombre admite máximo 100 caracteres")
-        String name,
+        @Size(max = 80, message = "El nombre admite máximo 80 caracteres")
+        String nombres,
+
+        @NotBlank(message = "El apellido paterno es obligatorio")
+        @Size(max = 50, message = "El apellido paterno admite máximo 50 caracteres")
+        String apellidoPaterno,
+
+        @Size(max = 50, message = "El apellido materno admite máximo 50 caracteres")
+        String apellidoMaterno, // opcional
 
         @NotBlank(message = "El correo es obligatorio")
         @Email(message = "El correo no tiene un formato válido")
@@ -22,7 +29,9 @@ public record RegisterRequest(
 
     /** Se limpian antes de validar: los espacios sobrantes no deben hacer fallar el registro. */
     public RegisterRequest {
-        name = name == null ? null : name.trim();
+        nombres = nombres == null ? null : nombres.trim();
+        apellidoPaterno = apellidoPaterno == null ? null : apellidoPaterno.trim();
+        apellidoMaterno = apellidoMaterno == null || apellidoMaterno.isBlank() ? null : apellidoMaterno.trim();
         email = Emails.normalize(email);
     }
 }

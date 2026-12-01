@@ -16,6 +16,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # el esquema lo manda Flyway, Hibernate solo valida
+      naming:
+        # los nombres de columnas y tablas son camelCase (idUsuario, creadoEn): Hibernate no los convierte a snake_case
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     properties:
       hibernate:
         jdbc:

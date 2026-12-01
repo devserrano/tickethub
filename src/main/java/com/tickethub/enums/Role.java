@@ -1,9 +1,9 @@
 package com.tickethub.enums;
 
-/** Todo registro nace USER; solo un ADMIN asigna los demás roles. */
+/** Los cuatro roles (ROL-01). Todo registro nace SOLICITANTE; solo un ADMINISTRADOR asigna los demás. */
 public enum Role {
-    USER,        // solicitante: solo ve sus tickets
-    LIBERADOR,   // revisor nivel 1: ve estatus 1-3 y los que liberó
-    AGENT,       // soporte: solo ve los asignados
-    ADMIN        // control total
+    SOLICITANTE,    // solo ve los folios que creó
+    LIBERADOR,      // revisa la bandeja (estatus 103) y libera folios a un agente
+    AGENTE,         // soporte: ve los folios que tiene asignados
+    ADMINISTRADOR   // supervisa y administra todo
 }

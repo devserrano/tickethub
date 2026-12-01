@@ -1,28 +1,39 @@
 package com.tickethub.enums;
 
 /**
- * Los 8 estatus del ticket. El "pauseSla / stopSla" indica qué hace el reloj de SLA en cada uno.
- * Las transiciones válidas se validan en el service de tickets (cualquier otra se rechaza).
+ * Los 8 estatus del flujo solicitudTicket. El id y el reloj de SLA viven en la tabla `estatus`;
+ * aquí se repiten para el código y una prueba automática compara el enum con la tabla (R11).
+ * Las transiciones válidas se validan en el service de folios (cualquier otra responde 409).
  */
 public enum TicketStatus {
-    PENDING_REVIEW,  // 1. En revisión: el reloj corre
-    REJECTED,        // 2. Rechazado: el reloj se pausa, el USER corrige
-    APPROVED,        // 3. Por asignar: el reloj corre
-    IN_PROGRESS,     // 4. En proceso: el reloj corre
-    ON_HOLD,         // 5. En espera de información: el reloj se pausa
-    RESOLVED,        // 6. Resuelto: el reloj se detiene
-    CLOSED,          // 7. Cerrado (final)
-    CANCELLED;       // 8. Cancelado (final)
+    ENVIADO(101, SlaClock.CORRE),
+    RECHAZADO(102, SlaClock.PAUSADO),
+    EN_LIBERACION(103, SlaClock.CORRE),
+    EN_PROCESO(104, SlaClock.CORRE),
+    EN_ESPERA(105, SlaClock.PAUSADO),
+    RESUELTO(106, SlaClock.DETENIDO),
+    CERRADO(107, SlaClock.DETENIDO),
+    CANCELADO(108, SlaClock.DETENIDO);
+
+    public enum SlaClock { CORRE, PAUSADO, DETENIDO }
+
+    private final int id;
+    private final SlaClock clock;
+
+    TicketStatus(int id, SlaClock clock) {
+        this.id = id;
+        this.clock = clock;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public SlaClock getClock() {
+        return clock;
+    }
 
     public boolean isFinal() {
-        return this == CLOSED || this == CANCELLED;
-    }
-
-    public boolean pausesSla() {
-        return this == REJECTED || this == ON_HOLD;
-    }
-
-    public boolean stopsSla() {
-        return this == RESOLVED || this == CLOSED || this == CANCELLED;
+        return this == CERRADO || this == CANCELADO;
     }
 }
