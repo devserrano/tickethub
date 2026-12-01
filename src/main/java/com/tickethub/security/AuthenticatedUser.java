@@ -18,30 +18,38 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class AuthenticatedUser implements UserDetails {
 
     private final Long id;
-    private final String name;
+    private final String numeroUsuario;
+    private final String nombres;
+    private final String apellidoPaterno;
+    private final String apellidoMaterno;
     private final String email;
     private final String passwordHash;
-    private final Role role;
-    private final boolean active;
+    private final Role rol;
+    private final boolean bloqueado;
 
-    public AuthenticatedUser(Long id, String name, String email, String passwordHash, Role role, boolean active) {
+    public AuthenticatedUser(Long id, String numeroUsuario, String nombres, String apellidoPaterno,
+                             String apellidoMaterno, String email, String passwordHash, Role rol, boolean bloqueado) {
         this.id = id;
-        this.name = name;
+        this.numeroUsuario = numeroUsuario;
+        this.nombres = nombres;
+        this.apellidoPaterno = apellidoPaterno;
+        this.apellidoMaterno = apellidoMaterno;
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = role;
-        this.active = active;
+        this.rol = rol;
+        this.bloqueado = bloqueado;
     }
 
     public static AuthenticatedUser from(User user) {
-        return new AuthenticatedUser(user.getId(), user.getName(), user.getEmail(),
-                user.getPasswordHash(), user.getRole(), user.isActive());
+        return new AuthenticatedUser(user.getId(), user.getNumeroUsuario(), user.getNombres(),
+                user.getApellidoPaterno(), user.getApellidoMaterno(), user.getEmail(),
+                user.getPassHash(), user.getRol(), user.isBloqueado());
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // el prefijo ROLE_ es la convención de Spring: hasRole("ADMIN") busca ROLE_ADMIN
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        // el prefijo ROLE_ es la convención de Spring: hasRole("ADMINISTRADOR") busca ROLE_ADMINISTRADOR
+        return List.of(new SimpleGrantedAuthority("ROLE_" + rol.name()));
     }
 
     @Override
@@ -54,9 +62,9 @@ public class AuthenticatedUser implements UserDetails {
         return email;
     }
 
-    /** Un usuario desactivado no puede entrar, ni con un token que todavía no vence. */
+    /** Un usuario bloqueado no puede entrar, ni con un token que todavía no vence (AUT-06, R9). */
     @Override
     public boolean isEnabled() {
-        return active;
+        return !bloqueado;
     }
 }

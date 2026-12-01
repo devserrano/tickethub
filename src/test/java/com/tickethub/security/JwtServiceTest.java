@@ -17,7 +17,7 @@ class JwtServiceTest {
     private static final String SECRET = "un-secreto-de-prueba-con-mas-de-32-caracteres";
 
     private final AuthenticatedUser user =
-            new AuthenticatedUser(7L, "Ana", "ana@tickethub.local", "hash", Role.AGENT, true);
+            new AuthenticatedUser(7L, "4007", "Ana", "Pérez", null, "ana@tickethub.local", "hash", Role.AGENTE, false);
 
     private JwtService service(String secret, long minutes) {
         return new JwtService(new JwtProperties(secret, minutes));
@@ -32,7 +32,7 @@ class JwtServiceTest {
 
         assertThat(claims.getSubject()).isEqualTo("ana@tickethub.local");
         assertThat(claims.get("uid", Long.class)).isEqualTo(7L);
-        assertThat(claims.get("role", String.class)).isEqualTo("AGENT");
+        assertThat(claims.get("rol", String.class)).isEqualTo("AGENTE");
     }
 
     @Test
@@ -82,5 +82,15 @@ class JwtServiceTest {
     @DisplayName("expiresInSeconds refleja los minutos configurados")
     void reportsExpirationInSeconds() {
         assertThat(service(SECRET, 60).expiresInSeconds()).isEqualTo(3600);
+    }
+
+    @Test
+    @DisplayName("un usuario bloqueado no está habilitado y uno activo sí (AUT-06)")
+    void blockedUserIsDisabled() {
+        AuthenticatedUser blocked =
+                new AuthenticatedUser(8L, "4008", "Luis", "Gómez", null, "luis@tickethub.local", "hash", Role.LIBERADOR, true);
+
+        assertThat(blocked.isEnabled()).isFalse();
+        assertThat(user.isEnabled()).isTrue();
     }
 }

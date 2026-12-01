@@ -13,6 +13,7 @@ import com.tickethub.security.AuthenticatedUser;
 import com.tickethub.security.JwtService;
 import com.tickethub.service.AuthService;
 import com.tickethub.util.Emails;
+import com.tickethub.util.NumeroUsuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -53,11 +54,16 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = User.builder()
-                .name(request.name().trim())
+                .numeroUsuario(NumeroUsuario.temporal()) // único; se reemplaza abajo por 4000 + id
+                .nombres(request.nombres())
+                .apellidoPaterno(request.apellidoPaterno())
+                .apellidoMaterno(request.apellidoMaterno())
                 .email(email)
-                .passwordHash(passwordEncoder.encode(request.password()))
-                .role(Role.USER) // nadie se registra con un rol más alto; solo un ADMIN los promueve
+                .passHash(passwordEncoder.encode(request.password()))
+                .rol(Role.SOLICITANTE) // nadie se registra con un rol más alto; solo un ADMINISTRADOR los promueve
                 .build();
-        return userMapper.toResponse(userRepository.save(user));
+        user = userRepository.save(user);
+        user.setNumeroUsuario(NumeroUsuario.definitivo(user.getId())); // misma transacción: se guarda al cerrar
+        return userMapper.toResponse(user);
     }
 }

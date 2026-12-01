@@ -10,10 +10,12 @@ import org.springframework.stereotype.Component;
 public class UserMapper {
 
     public UserResponse toResponse(User user) {
-        return new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole());
+        return new UserResponse(user.getId(), user.getNumeroUsuario(), user.getNombres(),
+                user.getApellidoPaterno(), user.getApellidoMaterno(), user.getEmail(), user.getRol());
     }
 
     public UserResponse toResponse(AuthenticatedUser user) {
-        return new UserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole());
+        return new UserResponse(user.getId(), user.getNumeroUsuario(), user.getNombres(),
+                user.getApellidoPaterno(), user.getApellidoMaterno(), user.getEmail(), user.getRol());
     }
 }

@@ -7,9 +7,9 @@ import com.tickethub.dto.response.UserResponse;
 
 public interface AuthService {
 
-    /** Valida correo y contraseña y devuelve un token JWT. */
+    // Valida correo y contraseña y devuelve un token JWT
     AuthResponse login(LoginRequest request);
 
-    /** Crea una cuenta nueva. Todo registro nace con rol USER. */
+    // Crea una cuenta nueva.
     UserResponse register(RegisterRequest request);
 }
