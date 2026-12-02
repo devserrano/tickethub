@@ -10,7 +10,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 class CorsConfigTest {
 
     private CorsConfiguration configFor(String frontendUrl) {
-        var source = (UrlBasedCorsConfigurationSource) new CorsConfig(new AppProperties(frontendUrl))
+        var source = (UrlBasedCorsConfigurationSource) new CorsConfig(new AppProperties(frontendUrl, "http://localhost:5173", "no-reply@tickethub.local"))
                 .corsConfigurationSource();
         return source.getCorsConfigurations().get("/**");
     }

@@ -43,7 +43,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST,
                                 ApiPaths.AUTH + "/login",
-                                ApiPaths.AUTH + "/register").permitAll()
+                                ApiPaths.AUTH + "/register",
+                                ApiPaths.AUTH + "/forgot-password",
+                                ApiPaths.AUTH + "/reset-password").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
