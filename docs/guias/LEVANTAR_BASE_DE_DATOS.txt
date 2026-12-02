@@ -64,8 +64,8 @@ Desde la carpeta del proyecto:
 Espera a que la fila de "mysql" diga (healthy). Puede tardar ~20 segundos.
 Si dice "starting", vuelve a correr "docker compose ps" en un rato.
 
-Esto también levanta MinIO (archivos) y Mailpit (correos de prueba).
-Si solo quieres la base (lo recomendado: MinIO y Mailpit todavía no se usan, y a veces
+Esto también levanta MinIO (archivos) y Mailpit (la bandeja de correos de prueba).
+Si solo quieres la base (MinIO todavía no se usa, y a veces
 Docker no puede descargar la imagen de MinIO y el comando falla):
 
     docker compose up -d mysql
@@ -98,10 +98,10 @@ Si ves eso, tu base ya quedó lista.
 ---------------------------------------------------------------------
 5. USUARIOS DE PRUEBA
 ---------------------------------------------------------------------
-    admin@tickethub.local       ADMIN       contraseña: ADMIN_PASSWORD de tu .env
-    liberador@tickethub.local   LIBERADOR   contraseña: DEMO_PASSWORD de tu .env
-    agente@tickethub.local      AGENT       contraseña: DEMO_PASSWORD de tu .env
-    usuario@tickethub.local     USER        contraseña: DEMO_PASSWORD de tu .env
+    admin@tickethub.local       ADMINISTRADOR   contraseña: ADMIN_PASSWORD de tu .env
+    liberador@tickethub.local   LIBERADOR       contraseña: DEMO_PASSWORD de tu .env
+    agente@tickethub.local      AGENTE           contraseña: DEMO_PASSWORD de tu .env
+    usuario@tickethub.local     SOLICITANTE      contraseña: DEMO_PASSWORD de tu .env
 
 
 ---------------------------------------------------------------------
@@ -176,3 +176,35 @@ El contenedor se queda en "unhealthy" o reinicia
   - Los datos que metas en tu base (tickets de prueba) son solo tuyos,
     no se comparten con los demás.
   - Nunca subas .env ni contraseñas reales a GitHub.
+
+
+---------------------------------------------------------------------
+8. CORREOS
+---------------------------------------------------------------------
+El sistema manda correos (recuperar contraseña, folio creado, folio en tu bandeja).
+Salen DESPUÉS de guardar y en segundo plano: si el correo falla, la acción no se deshace.
+
+EN TU COMPU (Mailpit, una bandeja falsa: nada sale a internet)
+
+    docker compose up -d mailpit
+
+Abre http://localhost:8025 para ver los correos. Con el .env.example ya funciona
+(MAIL_HOST=localhost, MAIL_PORT=1025).
+
+EN RAILWAY (correos reales, con Brevo)
+1. Crea una cuenta en brevo.com (plan gratis, 300 correos al día).
+2. Verifica un remitente: Configuración > Remitentes y dominios > Remitentes.
+3. Genera una clave SMTP: Configuración > SMTP y API > SMTP. Anota el "login" y la clave.
+4. En Railway, servicio tickethub > Variables, agrega:
+
+    MAIL_HOST=smtp-relay.brevo.com
+    MAIL_PORT=587
+    MAIL_USERNAME=<el login SMTP de Brevo>
+    MAIL_PASSWORD=<la clave SMTP de Brevo>
+    MAIL_SMTP_AUTH=true
+    MAIL_STARTTLS=true
+    MAIL_FROM=<el remitente que verificaste>
+    FRONTEND_PUBLIC_URL=https://TU-USUARIO.github.io/tickethub-web
+
+FRONTEND_PUBLIC_URL es la dirección que llevan los enlaces de los correos: una sola, sin
+barra final. (FRONTEND_URL, en cambio, es la lista de orígenes permitidos por CORS.)

@@ -12,6 +12,7 @@
 | `datos/` | [`BASE_DE_DATOS.md`](datos/BASE_DE_DATOS.md) | Convenciones, estado de cada tabla, las tablas en revisión y las preguntas abiertas | **La base de datos** |
 | `api/` | [`CONTRATO_API.md`](api/CONTRATO_API.md) | Las rutas ya construidas y las que siguen | **Lo que el front puede llamar** |
 | `guias/` | [`LEVANTAR_BASE_DE_DATOS.txt`](guias/LEVANTAR_BASE_DE_DATOS.txt) | Paso a paso para que cada quien levante su base local | **Cómo arrancar el entorno** |
+| (raíz) | [`PLAN_ENTREGA.md`](PLAN_ENTREGA.md) | Obligatorios del profesor, alcance acordado, qué falta y el orden para terminar | **Qué se hace y cuándo** |
 
 ## Cómo se relacionan
 
