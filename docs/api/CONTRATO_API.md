@@ -48,12 +48,27 @@ Ruta base: `/tickets`. Todas piden token. El folio visible (`TH-0001`) es `folio
 | Estado | Ruta | Quién | Recibe | Responde |
 | --- | --- | --- | --- | --- |
 | ✅ | `POST /tickets` | cualquier rol | `{titulo, descripcion, idCategoria}` (título 1 a 120, descripción 1 a 5000; la prioridad **no** se manda) | `201` folio completo. Nace en **103** con un Liberador asignado, o en **101** si no hay Liberador disponible · `400` datos inválidos o categoría inactiva |
-| ✅ | `GET /tickets/mine?page=0&size=10` | cualquier rol | — | `200` lista paginada de **los folios que yo creé**: `{id, folio, titulo, estatusId, estatus, etiquetaSolicitante, prioridad, creadoEn}` |
-| ✅ | `GET /tickets/{id}` | quien pueda verlo | — | `200` detalle · `404` si no existe **o** no tiene permiso (no se revela que existe) |
+| ✅ | `GET /tickets?scope=MINE&page=0&size=10` | según `scope` | `scope`: `MINE` (los que yo creé, por defecto), `INBOX` (mi bandeja en 103: Liberador), `ASSIGNED` (mis pendientes en 104: agente) o `ALL` (solo Administrador) | `200` lista paginada `{id, folio, titulo, estatusId, estatus, etiquetaSolicitante, prioridad, creador, creadoEn}` · `403` si tu rol no puede ver esa lista |
+| ✅ | `GET /tickets/{id}` | quien pueda verlo | — | `200` detalle, con `acciones` (los botones que puedes pulsar ahora) e `historial` · `404` si no existe **o** no tienes permiso (no se revela que existe) |
+| ✅ | `POST /tickets/{id}/actions` | según la acción | `{action, ...}` (ver abajo) | `200` el folio ya actualizado · `400` faltan datos · `403` no te toca esa acción · `404` no lo puedes ver · `409` el folio no está en el estatus que la permite, o alguien lo cambió antes que tú |
+| ✅ | `GET /users/agents?excluding={idCreador}` | Liberador, Administrador | — | `200` agentes disponibles `{id, numeroUsuario, nombre, pendientes}`, del que tiene menos pendientes al que más |
 
-**Quién puede ver un folio:** el Administrador, todos; cualquiera, los que creó; el Liberador, los de su bandeja; el agente, los que tiene asignados. El solicitante **no** ve quién es el revisor ni el agente (`numeroRevisor` y `numeroAgente` salen vacíos).
+**Acciones** (`action`), con el estatus desde el que se pueden hacer y quién:
 
-**Por ahora** toda prioridad nace `MEDIA` (sin Gemini). Las acciones del flujo (liberar, rechazar, resolver, confirmar...) siguen en construcción.
+| `action` | De → A | Quién | Datos |
+| --- | --- | --- | --- |
+| `RELEASE` | 103 → 104 | Liberador de la bandeja, Administrador | `agentId` (agente disponible y que no sea el creador) |
+| `REJECT` | 103 → 102 | Liberador de la bandeja, Administrador | `reason` (1 a 500) |
+| `CANCEL_REVIEW` | 103 → 108 | Liberador de la bandeja, Administrador | `reason` (1 a 500) |
+| `RESUBMIT` | 102 → 103 | **solo el dueño** | opcionales: `titulo`, `descripcion`, `idCategoria`. Vuelve al mismo Liberador si sigue disponible |
+| `RESOLVE` | 104 → 106 | agente asignado, Administrador | `solution` (1 a 2000) |
+| `CONFIRM` | 106 → 107 | **solo el dueño** | — |
+
+Cada acción manda su correo (asignado, rechazado, cancelado, resuelto, corregido) y queda en el `historial`.
+
+**Quién puede ver un folio:** el Administrador, todos; cualquiera, los que creó; el Liberador, los de su bandeja; el agente, los que tiene asignados. El solicitante **no** ve quién es el revisor ni el agente, ni los nombres del personal en el historial.
+
+**Por ahora** toda prioridad nace `MEDIA` (sin Gemini). Quedan para después: pedir y dar información (105), reapertura, cancelación por el Administrador y las tareas automáticas.
 
 ## Lo que falta documentar
 
