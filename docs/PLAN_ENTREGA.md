@@ -10,7 +10,7 @@
 | Código en GitHub | ✅ |
 | Un reporte en PDF, Excel o Word | ❌ Excel con la lista de folios, desde el Admin |
 | Guardar un archivo (foto o PDF) | ❌ Adjuntos de un folio |
-| Notificación por correo | 🟡 Programado y probado con Mailpit; falta Brevo en Railway |
+| Notificación por correo | ✅ Funcionando en Railway con la API de Brevo (el SMTP está bloqueado allá) |
 | Set de pruebas en Postman | ❌ |
 | Set de pruebas en K6 | ❌ |
 | README con qué es, 3 diagramas y cómo correrlo | 🟡 Hay documentación en `docs/`; falta unirla en el README |
@@ -22,13 +22,13 @@ Pantallas: **Nuevo folio**, **Lista de folios** (cambia según el rol), **Detall
 Fuera de alcance: dashboard real, categorías, notificaciones en la app, métricas, vacaciones, Gemini, trabajos automáticos y reapertura. Las tablas que no se usen (`vacaciones`, `bitacoraAdministrativa`, `folioCambios`, `comentarios`) quedan como diseño listo.
 
 ## Hecho
-Cuentas y roles · base de datos (14 tablas, 4 vistas) · despliegue · crear folio con reparto al Liberador · mis folios y detalle con permisos · recuperar contraseña · correos de folio creado y de bandeja · infraestructura de correo.
+Cuentas y roles · base de datos (14 tablas, 4 vistas) · despliegue · todo el flujo del folio en el back (crear, liberar, rechazar, cancelar, corregir, resolver, confirmar) con permisos y pruebas · recuperar contraseña · correos en producción · pantallas Lista, Nuevo folio y Detalle con botones de acción (probadas con los 4 roles).
 
 ## Para comenzar mañana, en este orden
 1. **Commitear lo pendiente** (back en `feature/folios`, front en `feature/recuperar-contrasena`) y fusionar el PR #5 de seguridad.
 2. **Acciones del flujo** con el motor `TicketWorkflow`: `RELEASE` (con agente), `REJECT`, `RESOLVE` y `CONFIRM`, cada una con su validación de rol y de estatus, su correo y sus pruebas.
 3. **Listas por rol**: bandeja del Liberador, pendientes del agente, mis folios y todos (Admin).
-4. **Pantallas** (Nuevo folio, Lista, Detalle con acciones).
+4. ~~Pantallas (Nuevo folio, Lista, Detalle con acciones)~~ ✅ hechas; falta el botón de reporte.
 5. **Adjuntos** y **reporte en Excel**.
 6. **Postman y K6** (que los escriba Diego con guía: es lo que preguntan en la defensa).
 7. **README con 3 diagramas** y cómo correr el proyecto en local.

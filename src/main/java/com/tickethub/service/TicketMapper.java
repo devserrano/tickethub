@@ -47,7 +47,7 @@ public class TicketMapper {
         List<String> acciones = TicketPolicy.available(folio, detalle, viewer).stream().map(TicketAction::name).toList();
 
         return new TicketResponse(folio.getId(), Folios.formato(folio.getId()), folio.getTitulo(),
-                detalle.getDescripcion(), categoria, prioridad, estatus.getId(), estatus.getNombre(),
+                detalle.getDescripcion(), detalle.getIdCategoria(), categoria, folio.getIdCreador(), prioridad, estatus.getId(), estatus.getNombre(),
                 estatus.getEtiquetaSolicitante(), estatus.getDescripcion(), numberOf(folio.getIdCreador()),
                 staff ? numberOf(detalle.getIdRevisor()) : null, staff ? numberOf(detalle.getIdAgente()) : null,
                 detalle.getSolucion(), detalle.getMotivoRechazo(), detalle.getMotivoCancelacion(),
