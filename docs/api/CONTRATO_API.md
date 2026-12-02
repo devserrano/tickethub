@@ -49,8 +49,9 @@ Ruta base: `/tickets`. Todas piden token. El folio visible (`TH-0001`) es `folio
 | --- | --- | --- | --- | --- |
 | ✅ | `POST /tickets` | cualquier rol | `{titulo, descripcion, idCategoria}` (título 1 a 120, descripción 1 a 5000; la prioridad **no** se manda) | `201` folio completo. Nace en **103** con un Liberador asignado, o en **101** si no hay Liberador disponible · `400` datos inválidos o categoría inactiva |
 | ✅ | `GET /tickets?scope=MINE&page=0&size=10` | según `scope` | `scope`: `MINE` (los que yo creé, por defecto), `INBOX` (mi bandeja en 103: Liberador), `ASSIGNED` (mis pendientes en 104: agente) o `ALL` (solo Administrador) | `200` lista paginada `{id, folio, titulo, estatusId, estatus, etiquetaSolicitante, prioridad, creador, creadoEn}` · `403` si tu rol no puede ver esa lista |
-| ✅ | `GET /tickets/{id}` | quien pueda verlo | — | `200` detalle, con `acciones` (los botones que puedes pulsar ahora) e `historial` · `404` si no existe **o** no tienes permiso (no se revela que existe) |
+| ✅ | `GET /tickets/{id}` | quien pueda verlo | — | `200` detalle (incluye `idCreador` e `idCategoria`), con `acciones` (los botones que puedes pulsar ahora) e `historial` · `404` si no existe **o** no tienes permiso (no se revela que existe) |
 | ✅ | `POST /tickets/{id}/actions` | según la acción | `{action, ...}` (ver abajo) | `200` el folio ya actualizado · `400` faltan datos · `403` no te toca esa acción · `404` no lo puedes ver · `409` el folio no está en el estatus que la permite, o alguien lo cambió antes que tú |
+| ✅ | `GET /categories` | cualquier rol | — | `200` las categorías **activas** `{id, nombre, descripcion}`, por orden alfabético (para el selector de «Nuevo folio») |
 | ✅ | `GET /users/agents?excluding={idCreador}` | Liberador, Administrador | — | `200` agentes disponibles `{id, numeroUsuario, nombre, pendientes}`, del que tiene menos pendientes al que más |
 
 **Acciones** (`action`), con el estatus desde el que se pueden hacer y quién:

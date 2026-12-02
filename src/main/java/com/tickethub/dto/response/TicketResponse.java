@@ -8,7 +8,8 @@ import java.util.List;
  * `historial` el recorrido del folio. Revisor, agente y los nombres del historial solo se muestran al personal,
  * no a quien solo es solicitante.
  */
-public record TicketResponse(Long id, String folio, String titulo, String descripcion, String categoria,
+public record TicketResponse(Long id, String folio, String titulo, String descripcion, Short idCategoria, String categoria,
+                             Long idCreador,
                              String prioridad, Short estatusId, String estatus, String etiquetaSolicitante,
                              String significadoEstatus, String numeroCreador, String numeroRevisor,
                              String numeroAgente, String solucion, String motivoRechazo, String motivoCancelacion,
