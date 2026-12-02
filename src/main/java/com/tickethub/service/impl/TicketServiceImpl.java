@@ -14,6 +14,7 @@ import com.tickethub.entity.FolioDetalle;
 import com.tickethub.entity.Prioridad;
 import com.tickethub.entity.User;
 import com.tickethub.enums.Role;
+import com.tickethub.enums.TicketScope;
 import com.tickethub.enums.TicketStatus;
 import com.tickethub.exception.InvalidFieldException;
 import com.tickethub.exception.ResourceNotFoundException;
@@ -26,7 +27,9 @@ import com.tickethub.repository.PrioridadRepository;
 import com.tickethub.repository.UserRepository;
 import com.tickethub.security.AuthenticatedUser;
 import com.tickethub.service.ReviewerAssigner;
+import com.tickethub.service.SystemUser;
 import com.tickethub.service.TicketAccess;
+import com.tickethub.service.TicketMapper;
 import com.tickethub.service.TicketService;
 import com.tickethub.service.TicketWorkflow;
 import com.tickethub.util.Folios;
@@ -35,7 +38,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +51,6 @@ public class TicketServiceImpl implements TicketService {
 
     private static final short FLUJO_SOLICITUD_TICKET = 1;
     private static final int MAX_PAGE_SIZE = 50;
-    private static final String SYSTEM_EMAIL = "sistema@tickethub.local";
     /** Sin Gemini (todavía), toda prioridad nace MEDIA (GEM-02) y se marca como "por omisión". */
     private static final String DEFAULT_PRIORITY = "MEDIA";
 
@@ -60,6 +64,8 @@ public class TicketServiceImpl implements TicketService {
     private final TicketWorkflow workflow;
     private final ReviewerAssigner reviewerAssigner;
     private final EmailService emailService;
+    private final TicketMapper mapper;
+    private final SystemUser systemUser;
 
     /**
      * READ_COMMITTED: el reparto de Liberadores cuenta folios que otras transacciones acaban de guardar (REV-02).
@@ -73,8 +79,6 @@ public class TicketServiceImpl implements TicketService {
                 .orElseThrow(() -> new InvalidFieldException("idCategoria", "La categoría no existe o está inactiva"));
         Prioridad prioridad = prioridadRepository.findByClave(DEFAULT_PRIORITY)
                 .orElseThrow(() -> new IllegalStateException("Falta la prioridad " + DEFAULT_PRIORITY + " en el catálogo"));
-        User system = userRepository.findByEmail(SYSTEM_EMAIL)
-                .orElseThrow(() -> new IllegalStateException("Falta el usuario técnico " + SYSTEM_EMAIL));
         Instant now = Times.now();
 
         BpmManager manager = new BpmManager();
@@ -104,13 +108,13 @@ public class TicketServiceImpl implements TicketService {
         // Reparto (TIC-07): del 101 pasa solo al 103 con el Liberador elegido. Si no hay ninguno, se queda en 101 (REV-03)
         Long reviewerId = reviewerAssigner.pick(actor.getId()).orElse(null);
         if (reviewerId != null) {
-            workflow.moveTo(folio, TicketStatus.EN_LIBERACION, reviewerId, system.getId(), "ASSIGN_REVIEWER");
+            workflow.moveTo(folio, TicketStatus.EN_LIBERACION, reviewerId, systemUser.id(), "ASSIGN_REVIEWER");
             detalle.setIdRevisor(reviewerId);
         }
         detalle = detalleRepository.save(detalle);
 
         sendCreatedEmails(folio, detalle, categoria, actor);
-        return toResponse(folio, detalle, actor);
+        return mapper.toResponse(folio, detalle, actor);
     }
 
     /**
@@ -137,10 +141,38 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<TicketSummary> mine(int page, int size, AuthenticatedUser actor) {
+    public PageResponse<TicketSummary> list(TicketScope scope, int page, int size, AuthenticatedUser actor) {
+        boolean admin = actor.getRol() == Role.ADMINISTRADOR;
+        // Cada alcance es la misma consulta con distintos filtros; los que no aplican van en null (no filtran)
+        Page<TicketSummary> result = switch (scope) {
+            case MINE -> find(actor.getId(), null, null, null, page, size);
+            case INBOX -> {
+                requireRole(actor, Role.LIBERADOR);
+                yield find(null, (short) TicketStatus.EN_LIBERACION.getId(), admin ? null : actor.getId(), null, page, size);
+            }
+            case ASSIGNED -> {
+                requireRole(actor, Role.AGENTE);
+                yield find(null, (short) TicketStatus.EN_PROCESO.getId(), null, admin ? null : actor.getId(), page, size);
+            }
+            case ALL -> {
+                requireRole(actor, null);
+                yield find(null, null, null, null, page, size);
+            }
+        };
+        return PageResponse.from(result);
+    }
+
+    private Page<TicketSummary> find(Long creator, Short status, Long reviewer, Long agent, int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
-        return PageResponse.from(folioRepository.findSummariesByCreator(actor.getId(), PageRequest.of(safePage, safeSize)));
+        return folioRepository.findSummaries(creator, status, reviewer, agent, PageRequest.of(safePage, safeSize));
+    }
+
+    /** Cada lista es de un rol (y del Administrador). `null` = solo el Administrador. */
+    private static void requireRole(AuthenticatedUser actor, Role role) {
+        if (actor.getRol() != Role.ADMINISTRADOR && actor.getRol() != role) {
+            throw new AccessDeniedException("Tu rol no puede ver esta lista.");
+        }
     }
 
     @Override
@@ -151,30 +183,10 @@ public class TicketServiceImpl implements TicketService {
         if (!TicketAccess.canView(folio, detalle, actor)) {
             throw notFound(); // mismo error que si no existiera (ROL-10)
         }
-        return toResponse(folio, detalle, actor);
+        return mapper.toResponse(folio, detalle, actor);
     }
 
     private static ResourceNotFoundException notFound() {
         return new ResourceNotFoundException("Folio no encontrado");
-    }
-
-    private TicketResponse toResponse(Folio folio, FolioDetalle detalle, AuthenticatedUser viewer) {
-        Estatus estatus = estatusRepository.findById(folio.getIdEstatus()).orElseThrow();
-        String categoria = categoriaRepository.findById(detalle.getIdCategoria()).map(Categoria::getNombre).orElse(null);
-        String prioridad = detalle.getIdPrioridad() == null ? null
-                : prioridadRepository.findById(detalle.getIdPrioridad()).map(Prioridad::getClave).orElse(null);
-
-        // Quién atiende el folio es información del personal: quien solo es solicitante no la ve
-        boolean staff = viewer.getRol() != Role.SOLICITANTE;
-        return new TicketResponse(folio.getId(), Folios.formato(folio.getId()), folio.getTitulo(),
-                detalle.getDescripcion(), categoria, prioridad, estatus.getId(), estatus.getNombre(),
-                estatus.getEtiquetaSolicitante(), estatus.getDescripcion(), numberOf(folio.getIdCreador()),
-                staff ? numberOf(detalle.getIdRevisor()) : null, staff ? numberOf(detalle.getIdAgente()) : null,
-                detalle.getSolucion(), detalle.getLimiteRespuestaEn(), detalle.getLimiteResolucionEn(),
-                folio.getCreadoEn(), folio.getActualizadoEn());
-    }
-
-    private String numberOf(Long userId) {
-        return userId == null ? null : userRepository.findById(userId).map(User::getNumeroUsuario).orElse(null);
     }
 }

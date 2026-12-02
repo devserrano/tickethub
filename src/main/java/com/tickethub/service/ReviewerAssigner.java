@@ -43,4 +43,14 @@ public class ReviewerAssigner {
         List<Long> chosen = jdbc.queryForList(PICK, Long.class, creatorId);
         return chosen.stream().findFirst();
     }
+
+    /** ¿Este Liberador sigue disponible (no bloqueado, no de vacaciones y no es el creador)? Para devolverle un folio corregido. */
+    public boolean isAvailable(long reviewerId, long creatorId) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM usuarios u
+                WHERE u.idUsuario = ? AND u.rol = 'LIBERADOR' AND u.bloqueado = 0 AND u.idUsuario <> ?
+                  AND NOT EXISTS (SELECT 1 FROM vacaciones v WHERE v.idUsuario = u.idUsuario AND v.activa = 1)
+                """, Integer.class, reviewerId, creatorId);
+        return count != null && count > 0;
+    }
 }
