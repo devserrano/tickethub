@@ -1,12 +1,9 @@
 package com.tickethub.email;
 
 import com.tickethub.config.AppProperties;
-import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -26,7 +23,7 @@ import org.thymeleaf.context.Context;
 @RequiredArgsConstructor
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    private final MailTransport transport;
     private final TemplateEngine templateEngine;
     private final ApplicationEventPublisher publisher;
     private final AppProperties properties;
@@ -48,13 +45,7 @@ public class EmailService {
             context.setVariable("frontendUrl", properties.frontendPublicUrl());
             String html = templateEngine.process("email/" + message.template(), context);
 
-            MimeMessage mime = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mime, "UTF-8");
-            helper.setFrom(properties.mailFrom());
-            helper.setTo(message.to());
-            helper.setSubject(message.subject());
-            helper.setText(html, true);
-            mailSender.send(mime);
+            transport.send(properties.mailFrom(), message.to(), message.subject(), html);
             log.info("Correo '{}' enviado", message.template());
         } catch (Exception e) {
             // Nunca se propaga: un correo caído no debe romper el folio (COR-01)

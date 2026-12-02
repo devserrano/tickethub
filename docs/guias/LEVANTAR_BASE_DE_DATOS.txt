@@ -191,20 +191,29 @@ EN TU COMPU (Mailpit, una bandeja falsa: nada sale a internet)
 Abre http://localhost:8025 para ver los correos. Con el .env.example ya funciona
 (MAIL_HOST=localhost, MAIL_PORT=1025).
 
-EN RAILWAY (correos reales, con Brevo)
-1. Crea una cuenta en brevo.com (plan gratis, 300 correos al día).
-2. Verifica un remitente: Configuración > Remitentes y dominios > Remitentes.
-3. Genera una clave SMTP: Configuración > SMTP y API > SMTP. Anota el "login" y la clave.
-4. En Railway, servicio tickethub > Variables, agrega:
+EN RAILWAY (correos reales, con Brevo por su API)
+Railway BLOQUEA el SMTP saliente (puertos 25, 465 y 587) en los planes gratis: con SMTP la conexión se
+agota (Connection timed out) y el correo nunca sale. Por eso en Railway se usa la API de Brevo, que viaja
+por HTTPS (puerto 443) y sí pasa. Es la misma cuenta de Brevo.
 
-    MAIL_HOST=smtp-relay.brevo.com
-    MAIL_PORT=587
-    MAIL_USERNAME=<el login SMTP de Brevo>
-    MAIL_PASSWORD=<la clave SMTP de Brevo>
-    MAIL_SMTP_AUTH=true
-    MAIL_STARTTLS=true
-    MAIL_FROM=<el remitente que verificaste>
+1. Cuenta en brevo.com (plan gratis, 300 correos al día) y un remitente verificado:
+   menú de tu nombre > Remitentes, dominios e IP dedicadas > Remitentes.
+2. Una CLAVE DE API (distinta de la clave SMTP): menú de tu nombre > SMTP y API > pestaña
+   "Claves API y MCP" > Generar una nueva clave API. Se muestra una sola vez: cópiala.
+3. En Railway, servicio tickethub > Variables, agrega (y borra las MAIL_HOST, MAIL_PORT, MAIL_USERNAME,
+   MAIL_PASSWORD, MAIL_SMTP_AUTH y MAIL_STARTTLS si las habías puesto: ya no se usan):
+
+    MAIL_PROVIDER=brevo-api
+    BREVO_API_KEY=<la clave de API>
+    MAIL_FROM=<el remitente que verificaste en Brevo>
     FRONTEND_PUBLIC_URL=https://TU-USUARIO.github.io/tickethub-web
 
-FRONTEND_PUBLIC_URL es la dirección que llevan los enlaces de los correos: una sola, sin
-barra final. (FRONTEND_URL, en cambio, es la lista de orígenes permitidos por CORS.)
+4. Pulsa Update Variables y luego el botón Deploy / Redeploy para aplicarlas.
+5. Prueba: "¿Olvidaste tu contraseña?" con un correo que exista. En los logs de Railway debe salir
+   "Correo 'password-reset' enviado", y en Brevo > Transaccional > Logs el envío.
+
+Si falla, el log dice la causa: "Brevo respondió 401" = clave de API incorrecta; "Brevo respondió 400 ...
+Sender" = el MAIL_FROM no es un remitente verificado.
+
+FRONTEND_PUBLIC_URL es la dirección que llevan los enlaces de los correos: una sola, sin barra final.
+(FRONTEND_URL, en cambio, es la lista de orígenes permitidos por CORS.)
