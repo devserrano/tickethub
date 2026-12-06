@@ -41,7 +41,8 @@ La base que existe hoy (migraciones V1 y V2) es **provisional**: tiene los nombr
 | `bitacoraAdministrativa` | ✅ aprobada | Historial de bloqueos, bajas, desbloqueos y cambios de rol (sección 8c) |
 | `tokensRecuperacion` | ✅ aprobada | Enlaces de recuperar contraseña: se guarda solo el hash, de un solo uso (sección 8b) |
 | Correos (bandeja de salida) | ❌ no se crea (R10, se reabre si Diego lo pide) | |
-| Adjuntos y notificaciones dentro de la app | ❌ fuera del alcance | No se crean |
+| `adjuntos` | ✅ creada (migración V3) | Archivos de un folio, guardados en la base (sección 8e) |
+| Notificaciones dentro de la app | ❌ fuera del alcance | No se crean |
 
 ## 3. `usuarios` ✅
 
@@ -329,6 +330,23 @@ El trackeo guarda **pasos**; si el solicitante corrige la descripción al reenvi
 | `creadoEn` | DATETIME(6) NOT NULL | |
 
 Índice `(idFolio, creadoEn)`. 5000 cabe la descripción completa (HIS-05). **Lo que decide el código:** escribir la fila en la misma transacción que el cambio, y solo cuando el valor realmente cambia.
+
+## 8e. `adjuntos`: archivos de un folio ✅
+
+Agregada el **5 de diciembre** (migración `V3__adjuntos.sql`) porque el profesor exige guardar un archivo. **Solo se agrega**: un adjunto no se edita ni se borra. Se guarda **en la base** y no en disco, porque Railway no conserva archivos entre despliegues.
+
+| Columna | Tipo | Notas |
+| --- | --- | --- |
+| `idAdjunto` | BIGINT PK, autoincremental | |
+| `idFolio` | BIGINT NOT NULL → `docGeneral` | |
+| `idUsuario` | BIGINT NOT NULL → `usuarios` | Quién lo subió |
+| `nombreOriginal` | VARCHAR(150) NOT NULL | Ya limpio: sin carpetas ni caracteres de control. `CHECK` no vacío |
+| `tipo` | VARCHAR(30) NOT NULL, con `CHECK` | `image/jpeg`, `image/png` o `application/pdf`. Lo detecta el servicio por el **contenido** |
+| `tamano` | INT NOT NULL | `CHECK` entre 1 y 5 242 880 bytes (5 MB) |
+| `contenido` | MEDIUMBLOB NOT NULL | El archivo |
+| `creadoEn` | DATETIME(6) NOT NULL | |
+
+Índice `(idFolio, creadoEn)`. **Lo que decide el código:** máximo 5 por folio, que el folio no esté cerrado ni cancelado, y que quien sube pueda ver el folio. La lista de adjuntos nunca carga el contenido (solo la descarga lo lee). Quien solo es solicitante ve «Soporte» en lugar del nombre del personal que subió un archivo.
 
 ## 9. Relaciones
 

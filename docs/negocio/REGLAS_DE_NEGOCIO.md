@@ -76,7 +76,7 @@ Si una regla no está aquí, **no es una regla**. Si cambia, se cambia **aquí p
 | TIC-06 | Los folios **nunca se borran**: se cancelan (estatus 108) | 🔨 | |
 | TIC-07 | **Orden al crear:** se guarda el folio y se le genera su número (101) → Gemini sugiere prioridad → se calcula el SLA → sale el correo de "creado" → el sistema lo asigna a la bandeja de un Liberador (103) | 🔨 | P1 |
 | TIC-08 | La creación se hace **en dos pasos**: primero se guarda (así Gemini no retiene la base de datos mientras responde) y después se completan prioridad, SLA y revisor. Si el segundo paso falla, el folio **queda en 101** y la tarea diaria lo retoma | 🔨 | P29 |
-| TIC-09 | Los adjuntos **no existen** en esta versión | ✅ | |
+| TIC-09 | Un folio admite **hasta 5 archivos adjuntos** (imagen JPG o PNG, o PDF) de **hasta 5 MB** cada uno. Los sube quien puede ver el folio mientras no esté cerrado ni cancelado, y los descarga quien puede verlo. El tipo se decide por el **contenido** del archivo, no por su extensión. Un adjunto no se edita ni se borra. *(Decisión del 5 de diciembre: el profesor exige guardar un archivo)* | ✅ | |
 
 ## 4. Estatus y transiciones (EST)
 

@@ -9,7 +9,7 @@
 | Desplegado en la nube (o dockerizado si es local) | ✅ Back y base en Railway, front en GitHub Pages |
 | Código en GitHub | ✅ |
 | Un reporte en PDF, Excel o Word | ❌ Excel con la lista de folios, desde el Admin |
-| Guardar un archivo (foto o PDF) | ❌ Adjuntos de un folio |
+| Guardar un archivo (foto o PDF) | ✅ Adjuntos del folio (JPG, PNG o PDF de hasta 5 MB), con validación del contenido |
 | Notificación por correo | ✅ Funcionando en Railway con la API de Brevo (el SMTP está bloqueado allá) |
 | Set de pruebas en Postman | ❌ |
 | Set de pruebas en K6 | ❌ |
