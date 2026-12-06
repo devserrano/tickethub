@@ -22,7 +22,7 @@ Pantallas: **Nuevo folio**, **Lista de folios** (cambia según el rol), **Detall
 Fuera de alcance: dashboard real, categorías, notificaciones en la app, métricas, vacaciones, Gemini, trabajos automáticos y reapertura. Las tablas que no se usen (`vacaciones`, `bitacoraAdministrativa`, `folioCambios`, `comentarios`) quedan como diseño listo.
 
 ## Hecho
-Cuentas y roles · base de datos (14 tablas, 4 vistas) · despliegue · todo el flujo del folio en el back (crear, liberar, rechazar, cancelar, corregir, resolver, confirmar) con permisos y pruebas · recuperar contraseña · correos en producción · pantallas Lista, Nuevo folio y Detalle con botones de acción (probadas con los 4 roles).
+Cuentas y roles · base de datos (14 tablas, 4 vistas) · despliegue · todo el flujo del folio en el back (crear, liberar, rechazar, cancelar, corregir, resolver, confirmar) con permisos y pruebas · recuperar contraseña · correos en producción · pantallas Lista, Nuevo folio y Detalle con botones de acción (probadas con los 4 roles) · Dashboard con datos reales y Mi perfil con cambio de contraseña.
 
 ## Para comenzar mañana, en este orden
 1. **Commitear lo pendiente** (back en `feature/folios`, front en `feature/recuperar-contrasena`) y fusionar el PR #5 de seguridad.
