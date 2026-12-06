@@ -33,8 +33,8 @@ Listas paginadas: `?page=0&size=10` → `{ "content": [...], "page": 0, "size": 
 | ✅ | `GET /users/me` | no | — | `200` `{id, numeroUsuario, nombres, apellidoPaterno, apellidoMaterno, email, rol}` |
 | ✅ | `POST /auth/forgot-password` | sí | `{email}` | **siempre** `200` `{message}`, exista o no el correo. Si la cuenta existe y no está bloqueada, manda el correo con el enlace |
 | ✅ | `POST /auth/reset-password` | sí | `{token, newPassword}` (8 a 72 caracteres) | `204` · `400` si el enlace venció (30 min), ya se usó o no existe |
-| 🔨 | `PATCH /users/me` | no | datos del perfil | `200` usuario |
-| 🔨 | `POST /users/me/password` | no | `{currentPassword, newPassword}` | `204` · `400` si la actual no coincide |
+| ⏸ | `PATCH /users/me` | no | datos del perfil | Fuera del alcance de esta entrega: el perfil se muestra de solo lectura |
+| ✅ | `POST /users/me/password` | no | `{currentPassword, newPassword}` (8 a 72 caracteres) | `204` · `400` si la actual no coincide o la nueva es igual a la actual |
 
 El token dura 60 minutos. **Cerrar sesión** no tiene ruta: el front borra el token. Un usuario bloqueado recibe `401` aunque su token no haya vencido.
 Los usuarios se muestran con `{id, numeroUsuario, nombres, apellidoPaterno, apellidoMaterno, email, rol}` y `rol` vale `SOLICITANTE`, `LIBERADOR`, `AGENTE` o `ADMINISTRADOR`. **El login se queda con el correo.** El `numeroUsuario` es el número público (4001, 4002...); el `id` es interno.
@@ -54,6 +54,7 @@ Ruta base: `/tickets`. Todas piden token. El folio visible (`TH-0001`) es `folio
 | ✅ | `POST /tickets/{id}/attachments` | quien pueda ver el folio | `multipart/form-data` con el campo `file`: JPG, PNG o PDF de hasta 5 MB (máximo 5 por folio) | `201` `{id, nombre, tipo, tamano, subidoPor, creadoEn}` · `400` archivo vacío o de tipo no permitido (se revisa su contenido) · `404` no ve el folio · `409` folio cerrado o cancelado, o ya tiene 5 archivos · `413` pesa más de 5 MB |
 | ✅ | `GET /tickets/{id}/attachments/{attachmentId}` | quien pueda ver el folio | — | `200` el archivo, siempre como descarga (`Content-Disposition: attachment`) · `404` si no ve el folio o el archivo no es de ese folio |
 | ✅ | `GET /reports/tickets` | **solo Administrador** | — | `200` un archivo Excel (`.xlsx`) como descarga, con la hoja **Folios** (todos los folios y sus fechas, adjuntos y cumplimiento del SLA) y la hoja **Resumen** (totales por estatus, prioridad y categoría, y % de resueltos a tiempo). Fechas en hora del centro de México · `403` cualquier otro rol · `401` sin sesión |
+| ✅ | `GET /dashboard` | cualquier rol | — | `200` `{total, abiertos, enAtencion, resueltos, vencidos, paraTi, paraTiEtiqueta, porEstatus[], recientes[]}`. **Solo cuenta los folios que quien pregunta puede ver**: el Administrador, todos; los demás, los que crearon, los de su bandeja o los que tienen asignados. `paraTi` son los que le tocan ahora según su rol. `vencidos` son los abiertos que ya pasaron su límite de resolución |
 | ✅ | `GET /categories` | cualquier rol | — | `200` las categorías **activas** `{id, nombre, descripcion}`, por orden alfabético (para el selector de «Nuevo folio») |
 | ✅ | `GET /users/agents?excluding={idCreador}` | Liberador, Administrador | — | `200` agentes disponibles `{id, numeroUsuario, nombre, pendientes}`, del que tiene menos pendientes al que más |
 
