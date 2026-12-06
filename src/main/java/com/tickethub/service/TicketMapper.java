@@ -35,6 +35,7 @@ public class TicketMapper {
     private final PrioridadRepository prioridadRepository;
     private final UserRepository userRepository;
     private final BpmInstanceTrackerRepository trackerRepository;
+    private final AttachmentStore attachmentStore;
 
     public TicketResponse toResponse(Folio folio, FolioDetalle detalle, AuthenticatedUser viewer) {
         Estatus estatus = estatusRepository.findById(folio.getIdEstatus()).orElseThrow();
@@ -52,7 +53,8 @@ public class TicketMapper {
                 staff ? numberOf(detalle.getIdRevisor()) : null, staff ? numberOf(detalle.getIdAgente()) : null,
                 detalle.getSolucion(), detalle.getMotivoRechazo(), detalle.getMotivoCancelacion(),
                 detalle.getLimiteRespuestaEn(), detalle.getLimiteResolucionEn(), folio.getCreadoEn(),
-                folio.getActualizadoEn(), acciones, history(folio, staff));
+                folio.getActualizadoEn(), acciones, history(folio, staff),
+                attachmentStore.list(folio.getId(), staff, viewer.getId()));
     }
 
     /** El recorrido del folio. Los nombres de quién hizo cada paso son del personal (HIS-04). */
