@@ -1,196 +1,322 @@
 # TicketHub
 
-Mesa de ayuda web: los usuarios reportan problemas, el equipo de soporte los atiende y todo queda registrado con folio, responsable, tiempos (SLA) y evidencia.
+Mesa de ayuda web. Una persona reporta un problema (un **folio**), un **Liberador** lo revisa y lo asigna a un **agente**, el agente lo resuelve y quien lo reportó confirma la solución. Todo queda registrado: quién hizo qué, cuándo, con tiempos de atención (SLA), archivos adjuntos y avisos por correo.
 
-Proyecto final de **Sistemas de la Información** — FES Aragón, UNAM.
+Proyecto final de **Sistemas de la Información** — FES Aragón, UNAM. Autor: Diego Serrano García.
 
-## Stack
+| | |
+| --- | --- |
+| **Sistema en línea** | <https://devserrano.github.io/tickethub-web/login.html> |
+| **API** | <https://tickethub-production-b2841789.up.railway.app> (salud: `/actuator/health`) |
+| **Código del back** | <https://github.com/devserrano/tickethub> (este repositorio) |
+| **Código del front** | <https://github.com/devserrano/tickethub-web> |
+
+## ¿Qué hace?
+
+**El recorrido de un folio** (el que se muestra en la demo):
+
+1. **Ana (solicitante)** crea un folio con asunto, categoría y descripción, y puede adjuntar un archivo. Le llega un correo.
+2. El sistema lo manda a la bandeja del **Liberador** con menos folios (reparto parejo) y le avisa por correo.
+3. **Luis (Liberador)** lo revisa: lo **libera** a un agente, lo **rechaza** pidiendo una corrección (con motivo) o lo **cancela**.
+4. **Aldo (agente)** lo ve en «Mis pendientes» y lo **resuelve** con una solución.
+5. **Ana** lo **confirma** y el folio queda cerrado. Si lo habían rechazado, lo corrige y vuelve a la bandeja.
+6. El **Administrador** ve todo, y descarga un **reporte en Excel**.
+
+**Qué puede hacer cada rol**
+
+| Rol | Ve | Puede |
+| --- | --- | --- |
+| **Solicitante** | Sus folios | Crear, adjuntar, corregir un folio rechazado, confirmar la solución |
+| **Liberador** | Los de su bandeja y los que creó | Liberar a un agente, rechazar, cancelar |
+| **Agente** | Los que tiene asignados y los que creó | Resolver |
+| **Administrador** | Todos | Todo lo del Liberador y el agente, ver todos los folios y descargar el reporte |
+
+Cualquier rol puede crear folios, ver su dashboard, cambiar su contraseña y recuperarla por correo.
+
+**Funciones principales**
+
+- Autenticación con **JWT**, contraseñas con **BCrypt**, bloqueo de cuentas y roles con permisos.
+- **Flujo de estatus** con historial de cada paso y los botones de acción que cada rol puede pulsar en cada estatus.
+- **Archivos adjuntos** (JPG, PNG o PDF de hasta 5 MB, máximo 5 por folio), guardados en la base de datos.
+- **Correo**: recuperar contraseña, folio creado, folio en tu bandeja, asignado, rechazado, cancelado y resuelto.
+- **Reporte en Excel** (`.xlsx`) con todos los folios y un resumen por estatus, prioridad, categoría y cumplimiento del SLA.
+- **Dashboard** con datos reales según el rol, y **Mi perfil** con cambio de contraseña.
+- Cuando dos personas actúan a la vez sobre el mismo folio, gana la primera y la segunda recibe un aviso claro (`409`).
+
+## Diagramas
+
+### 1. Arquitectura y despliegue
+
+```mermaid
+flowchart LR
+    U["Navegador<br/>(Solicitante, Liberador,<br/>Agente o Administrador)"]
+    subgraph GH["GitHub Pages"]
+        F["Front estático<br/>HTML + Tailwind + JS"]
+    end
+    subgraph RW["Railway"]
+        A["API REST<br/>Spring Boot 3.5 / Java 21"]
+        D[("MySQL 8.4<br/>folios, usuarios,<br/>trackeo y adjuntos")]
+    end
+    B["Brevo<br/>(API de correo)"]
+    M["Bandeja del destinatario"]
+
+    U -->|"1. descarga las pantallas"| F
+    U -->|"2. HTTPS + token JWT"| A
+    A -->|"JPA / JDBC + Flyway"| D
+    A -->|"3. correo, después de guardar<br/>y en segundo plano"| B
+    B --> M
+```
+
+En local, el correo no sale a internet: va a **Mailpit** (una bandeja de prueba en Docker).
+
+### 2. Estados de un folio
+
+Los ids (101 a 108) son los de la tabla `estatus`.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> E101: Solicitante crea el folio
+    E101: 101 Enviado
+    E102: 102 Necesita corrección
+    E103: 103 En liberación
+    E104: 104 En proceso
+    E106: 106 Resuelto
+    E107: 107 Cerrado
+    E108: 108 Cancelado
+
+    E101 --> E103: El sistema lo asigna a un Liberador
+    E103 --> E104: Liberador lo libera a un agente
+    E103 --> E102: Liberador rechaza (con motivo)
+    E103 --> E108: Liberador cancela (con motivo)
+    E102 --> E103: Solicitante corrige y reenvía
+    E104 --> E106: Agente da la solución
+    E106 --> E107: Solicitante confirma
+    E107 --> [*]
+    E108 --> [*]
+```
+
+Cada flecha es una acción de `POST /tickets/{id}/actions` y solo la puede hacer el rol que le toca.
+Sigue diseñado en `docs/negocio/` pero **fuera de esta entrega**: pedir información al solicitante (105), reapertura, cierre y cancelación automáticos por tiempo, y la prioridad con Gemini.
+
+### 3. Modelo de datos (las tablas que usa el sistema)
+
+```mermaid
+erDiagram
+    usuarios ||--o{ docGeneral : "crea (idCreador)"
+    docGeneral ||--|| docTicketDetalle : "su detalle (1 a 1)"
+    docGeneral ||--|| bpmManager : "su trackeo (1 a 1)"
+    bpmManager ||--o{ bpmInstanceTracker : "un paso por cada estatus"
+    estatus ||--o{ docGeneral : "estatus actual"
+    estatus ||--o{ bpmInstanceTracker : "estatus del paso"
+    categorias ||--o{ docTicketDetalle : "clasifica"
+    prioridades ||--o{ docTicketDetalle : "urgencia y SLA"
+    usuarios ||--o{ docTicketDetalle : "revisa / atiende"
+    usuarios ||--o{ bpmInstanceTracker : "asignado / actor"
+    docGeneral ||--o{ adjuntos : "archivos"
+    usuarios ||--o{ adjuntos : "los sube"
+    usuarios ||--o{ tokensRecuperacion : "recuperar contraseña"
+```
+
+Hay tablas más que quedaron **diseñadas y creadas** pero que esta entrega no usa (`comentarios`, `bitacoraAdministrativa`, `folioCambios`, `vacaciones` desde una pantalla). El diseño completo, tabla por tabla, está en `docs/datos/BASE_DE_DATOS.md`.
+
+### 4. Secuencia: crear un folio
+
+```mermaid
+sequenceDiagram
+    actor S as Solicitante
+    participant F as Front (Pages)
+    participant A as API (Spring Boot)
+    participant DB as MySQL
+    participant E as EmailService
+    participant B as Brevo
+
+    S->>F: llena asunto, categoría y descripción
+    F->>A: POST /tickets (token JWT)
+    A->>A: valida el token, el rol y los datos
+    A->>DB: guarda folio, detalle y primer paso (101)
+    A->>DB: elige al Liberador con menos folios y lo asigna (103)
+    A->>DB: COMMIT (todo o nada)
+    A-->>F: 201 con el folio
+    A-)E: después de guardar, en segundo plano
+    E->>B: correo al solicitante y al Liberador
+    Note over A,B: si el correo falla, el folio ya está guardado
+```
+
+## Tecnologías
 
 | Capa | Tecnología |
 | --- | --- |
 | Backend | Java 21, Spring Boot 3.5, Maven |
-| Seguridad | Spring Security + JWT |
-| Datos | MySQL 8.4, Spring Data JPA, Flyway |
-| Archivos | S3 (MinIO en local) |
-| Correo | Spring Mail (Mailpit en local) |
-| Reportes | OpenPDF (PDF), Apache POI (Excel) |
-| Pruebas | JUnit 5, Postman/Newman, k6 |
-| Infra | Docker, docker-compose, GitHub Actions |
+| Seguridad | Spring Security, JWT (JJWT), BCrypt |
+| Datos | MySQL 8.4, Spring Data JPA, JDBC, Flyway (migraciones) |
+| Correo | Spring Mail + plantillas Thymeleaf; Mailpit en local, API de Brevo en producción |
+| Reporte | Apache POI (Excel) |
+| Pruebas | JUnit 5, Mockito, AssertJ |
+| Front | HTML, Tailwind CSS (CDN) y JavaScript sin framework |
+| Infra | Docker y docker compose, GitHub Actions (CI), Railway (back y base) y GitHub Pages (front) |
 
-## Cómo levantarlo en local
+## Cómo ponerlo a andar en tu computadora
 
-**Requisitos:** JDK 21, Docker Desktop, IntelliJ IDEA (o Maven 3.9+).
+**Requisitos:** JDK 21, Maven 3.9+ (o IntelliJ), Docker Desktop y Python 3 (solo para servir el front).
 
-1. Clona el repo:
-   ```bash
-   git clone https://github.com/<usuario>/tickethub.git
-   cd tickethub
-   ```
-2. Crea tu `.env` (no se sube a Git) y cambia los valores `CAMBIAR` por contraseñas tuyas:
-   ```bash
-   cp .env.example .env
-   ```
-3. Levanta MySQL, MinIO y Mailpit y espera a que MySQL diga `healthy`:
-   ```bash
-   docker compose up -d
-   docker compose ps
-   ```
-4. Corre la API desde IntelliJ (`TicketHubApplication`, con el directorio de trabajo en la raíz del proyecto
-   para que lea el `.env`) o con Maven:
-   ```bash
-   mvn spring-boot:run
-   ```
-   Al arrancar, Flyway crea las tablas y la app crea los usuarios semilla.
-5. Listo:
-   | Qué | URL |
-   | --- | --- |
-   | API | http://localhost:8080 |
-   | Swagger UI | http://localhost:8080/swagger-ui.html |
-   | Health check | http://localhost:8080/actuator/health |
-   | Bandeja de correos (Mailpit) | http://localhost:8025 |
-   | Consola MinIO | http://localhost:9001 (minioadmin / minioadmin) |
+**1. Clona los dos repositorios, uno junto al otro:**
 
-Todo dockerizado, incluida la API:
+```bash
+git clone https://github.com/devserrano/tickethub.git
+git clone https://github.com/devserrano/tickethub-web.git
+cd tickethub
+```
+
+**2. Crea tu archivo `.env`** (no se sube a Git) y cambia todo lo que diga `CAMBIAR` por contraseñas tuyas:
+
+```bash
+cp .env.example .env
+```
+
+Las que importan: `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET` (mínimo 32 caracteres), `ADMIN_PASSWORD` y `DEMO_PASSWORD`.
+
+**3. Levanta la base de datos y la bandeja de correos de prueba:**
+
+```bash
+docker compose up -d mysql mailpit
+docker compose ps        # espera a que mysql diga "healthy" (~20 segundos)
+```
+
+**4. Arranca la API** (con el directorio de trabajo en la raíz del proyecto, para que lea el `.env`):
+
+```bash
+mvn spring-boot:run
+```
+
+Al arrancar, Flyway crea las tablas y la app crea los usuarios de prueba.
+
+**5. Sirve el front** en otra terminal:
+
+```bash
+cd ../tickethub-web
+python3 -m http.server 5173
+```
+
+**6. Abre <http://localhost:5173/login.html>.** El front detecta que está en `localhost` y usa tu API local.
+
+| Qué | Dirección |
+| --- | --- |
+| Sistema | http://localhost:5173/login.html |
+| API | http://localhost:8080 |
+| Estado de la API | http://localhost:8080/actuator/health |
+| Correos de prueba (Mailpit) | http://localhost:8025 |
+| Documentación Swagger | http://localhost:8080/swagger-ui.html (solo si pones `SWAGGER_ENABLED=true` en tu `.env`) |
+
+**Usuarios de prueba** (la contraseña es la de tu `.env`):
+
+| Correo | Rol | Contraseña |
+| --- | --- | --- |
+| `admin@tickethub.local` | Administrador | `ADMIN_PASSWORD` |
+| `liberador@tickethub.local` | Liberador | `DEMO_PASSWORD` |
+| `agente@tickethub.local` | Agente | `DEMO_PASSWORD` |
+| `usuario@tickethub.local` | Solicitante | `DEMO_PASSWORD` |
+
+También puedes registrarte desde la pantalla: todo registro nace como **Solicitante**. Los correos que manda el sistema (recuperar contraseña, folio creado…) los ves en Mailpit.
+
+### Todo dockerizado (la API también en un contenedor)
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-Las variables de entorno están en `.env.example`.
+Levanta MySQL, Mailpit y la API (<http://localhost:8080>). Sigue haciendo falta el paso 5 para el front.
 
-### Base de datos (MySQL en Docker)
-
-Cada quien levanta su propio MySQL idéntico desde el repo; no hay base compartida.
-
-| Dato | Valor |
-| --- | --- |
-| Host / puerto | `localhost` / `3307` (el 3307 evita chocar con un MySQL instalado en tu máquina) |
-| Base de datos | `tickethub` |
-| Usuario / contraseña | `DB_USER` / `DB_PASSWORD` de tu `.env` |
-
-Para conectarte con DBeaver o Workbench usa esos datos. Comandos útiles:
+### Comandos útiles
 
 ```bash
-docker compose stop mysql          # pausar sin perder datos
-docker compose start mysql         # reanudar
-docker compose logs -f mysql       # ver logs
-docker compose down -v             # BORRA todo (incluida la base) y empiezas de cero
+docker compose ps                 # qué está corriendo
+docker compose logs -f mysql      # logs de la base
+docker compose stop               # pausar (no se pierde nada)
+docker compose down -v            # BORRA todo, incluida la base (se recrea al volver a arrancar)
+mvn test                          # las pruebas
 ```
 
-**Migraciones:** el esquema lo manda Flyway (`src/main/resources/db/migration`). Nunca edites una migración
-que ya se ejecutó; crea una nueva (`V3__...sql`) y avisa al equipo para no repetir número.
+### Problemas comunes
 
-**Usuarios semilla** (los crea la app al arrancar; contraseñas en tu `.env`):
-
-| Correo | Rol | Contraseña |
-| --- | --- | --- |
-| admin@tickethub.local | ADMIN | `ADMIN_PASSWORD` |
-| liberador@tickethub.local | LIBERADOR | `DEMO_PASSWORD` |
-| agente@tickethub.local | AGENT | `DEMO_PASSWORD` |
-| usuario@tickethub.local | USER | `DEMO_PASSWORD` |
-
-## Estructura del proyecto
-
-Arquitectura **por capas**: cada capa solo habla con la de abajo
-(`controller` → `service` → `repository` → base de datos). La clase principal va en el paquete raíz
-para que Spring escanee todo lo que está debajo.
-
-```
-src/main/java/com/tickethub
-├── TicketHubApplication.java   # clase principal (@SpringBootApplication)
-├── config/          # configuración general: Swagger, CORS, propiedades app.*
-├── constants/       # constantes globales (rutas de la API)
-├── controller/      # endpoints REST: reciben la petición y regresan DTOs
-├── dto/
-│   ├── request/     # lo que llega en el body (con validaciones)
-│   └── response/    # lo que regresa la API
-├── entity/          # "beans"/modelos: clases mapeadas a tablas con JPA
-├── enums/           # Role, TicketStatus, Priority
-├── exception/       # excepciones propias + manejador global de errores
-├── mapper/          # convierte entity <-> dto
-├── repository/      # acceso a datos (Spring Data JPA)
-├── scheduler/       # tareas programadas (job del SLA)
-├── security/        # SecurityConfig, errores 401/403, JWT (filtro y servicio)
-├── service/         # interfaces con la lógica de negocio
-│   └── impl/        # implementación de cada servicio
-└── util/            # utilidades (generador de folio, etc.)
-
-src/main/resources
-├── application.yml
-├── db/migration/    # scripts Flyway (V1__..., V2__...)
-└── templates/email/ # plantillas HTML de correo (fase 4)
-
-src/test/java/com/tickethub   # pruebas, mismo árbol de paquetes que main
-postman/   k6/   docs/
-```
-
-**Flujo de una petición:**
-`controller` → `service` (interfaz) / `service/impl` → `repository` → `entity` → `mapper` → `dto/response`.
-
-**Reglas del equipo:**
-- El controller no tiene lógica, solo llama al service.
-- Nunca se regresa una entidad en la API, siempre un DTO.
-- Los repositorios solo se usan desde los services.
-- `util/` es solo para utilidades transversales; si algo pertenece a un tema (correo, archivos, JWT), va en su capa.
-- Configuración propia en `application.yml` bajo `app:`, leída con una clase `@ConfigurationProperties` en `config/`.
-
-## Diagramas
-
-### Flujo de estados del ticket
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING_REVIEW: crea ticket
-    PENDING_REVIEW --> REJECTED: liberador rechaza (motivo)
-    PENDING_REVIEW --> APPROVED: liberador aprueba
-    PENDING_REVIEW --> CANCELLED: spam o duplicado
-    REJECTED --> PENDING_REVIEW: solicitante corrige
-    REJECTED --> CANCELLED: solicitante o admin
-    APPROVED --> APPROVED: urgente (sube prioridad, recalcula SLA)
-    APPROVED --> IN_PROGRESS: se asigna agente
-    IN_PROGRESS --> ON_HOLD: falta info
-    ON_HOLD --> IN_PROGRESS: solicitante responde
-    IN_PROGRESS --> RESOLVED: solución escrita
-    RESOLVED --> IN_PROGRESS: reabre (máx. 3 días)
-    RESOLVED --> CLOSED: confirma o 3 días sin respuesta
-    CLOSED --> [*]
-    CANCELLED --> [*]
-```
-
-### Modelo entidad-relación
-
-```mermaid
-erDiagram
-    USERS ||--o{ TICKETS : crea
-    USERS ||--o{ TICKETS : "atiende (asignado)"
-    CATEGORIES ||--o{ TICKETS : clasifica
-    TICKETS ||--o{ COMMENTS : tiene
-    TICKETS ||--o{ ATTACHMENTS : tiene
-    COMMENTS ||--o{ ATTACHMENTS : "puede tener"
-    TICKETS ||--o{ TICKET_HISTORY : registra
-    USERS ||--o{ TICKETS : "libera (revisa)"
-    USERS ||--o{ PASSWORD_RESET_TOKENS : solicita
-    USERS ||--o{ NOTIFICATIONS : recibe
-    TICKETS ||--o{ NOTIFICATIONS : genera
-```
-
-### Arquitectura
-
-_Pendiente: diagrama de arquitectura (frontend → API en capas → MySQL / S3 / SMTP)._
-
-## Cómo trabajamos (equipo)
-
-- `master`: lo que está desplegado. Solo entra por Pull Request.
-- `integracion`: donde el equipo junta su trabajo antes de pasar a `master`.
-- Ramas de trabajo desde `integracion`: `feature/auth-login`, `feature/tickets-crud`, `fix/...`
-- Commits cortos y en presente: `feat: crear endpoint de login`, `fix: validar tamaño de adjunto`.
-- Antes del PR: `mvn verify` en verde (lo mismo corre GitHub Actions).
-- Nunca subir `.env` ni contraseñas reales.
+| Síntoma | Causa y solución |
+| --- | --- |
+| La API no arranca y dice que falta `JWT_SECRET` | No copiaste `.env.example` a `.env`, o la API no corre desde la raíz del proyecto |
+| `Connection refused` a MySQL | La base aún no está `healthy`, o `DB_PORT` del `.env` no es el del contenedor |
+| El front dice «No se pudo conectar con el servidor» | La API no está corriendo en el puerto 8080, o abriste el front con una dirección distinta de `localhost:5173` (CORS) |
+| No entras con `ADMIN_PASSWORD` | Los usuarios de prueba se crean **la primera vez** con la contraseña de ese momento. Si la cambiaste después, borra la base con `docker compose down -v` y vuelve a arrancar |
+| No llegan correos | En local abre Mailpit (puerto 8025): ahí caen, no salen a internet |
 
 ## Pruebas
 
 ```bash
-mvn test                                  # unitarias
-newman run postman/TicketHub.postman_collection.json -e postman/local.postman_environment.json
-k6 run k6/load-test.js                    # carga
+mvn test        # pruebas unitarias
+mvn verify      # lo mismo que corre el CI
 ```
+
+Las pruebas cubren las reglas de permisos del flujo (quién puede cada acción en cada estatus), el reparto a Liberadores, las reglas de los archivos adjuntos (tipo por contenido, nombre, tamaño), la generación del Excel, el cambio de contraseña y el envío por la API de Brevo. **GitHub Actions** las corre en cada *pull request*.
+
+## Despliegue
+
+| Pieza | Dónde | Cómo se despliega |
+| --- | --- | --- |
+| Front | GitHub Pages (rama `integracion` de `tickethub-web`) | Automático al fusionar |
+| API y base | Railway (rama `integracion` de este repositorio) | Automático al fusionar |
+| Correo | API de Brevo | Railway **bloquea el SMTP saliente** en los planes gratis, por eso allá se usa la API (HTTPS) |
+
+**Variables de entorno de la API en Railway:** `DB_*` (referencias al servicio MySQL), `JWT_SECRET`, `ADMIN_PASSWORD`, `DEMO_PASSWORD`, `FRONTEND_URL` (orígenes permitidos por CORS, separados por coma), `FRONTEND_PUBLIC_URL` (dirección de los enlaces de los correos), `MAIL_PROVIDER=brevo-api`, `BREVO_API_KEY` y `MAIL_FROM` (un remitente verificado en Brevo). El detalle de cada una está en `.env.example` y en `docs/guias/LEVANTAR_BASE_DE_DATOS.txt`.
+
+## Seguridad
+
+- Contraseñas con BCrypt; el token JWT dura 60 minutos y un usuario **bloqueado pierde el acceso al instante**, aunque su token siga vigente.
+- La API **no arranca** sin `JWT_SECRET`: no hay un secreto de respaldo en el código. Swagger está apagado salvo que se active.
+- Un folio que no puedes ver responde **404**, igual que si no existiera.
+- **Recuperar contraseña:** responde siempre igual, exista o no el correo; el enlace es de un solo uso, vence a los 30 minutos y en la base solo se guarda su *hash*.
+- **Archivos:** el tipo se decide por el **contenido** del archivo, no por su extensión; el nombre se limpia y la descarga es siempre como archivo, nunca se abre dentro de la página.
+- Todo texto que escribe una persona se muestra como **texto** (no como HTML) y en el Excel se guarda como texto, nunca como fórmula.
+- Las acciones del flujo se validan en el servidor (rol, dueño y estatus); los botones del front solo muestran lo que el servidor permite.
+
+## Documentación
+
+Todo está en `docs/` y cada cosa vive en un solo lugar:
+
+| Carpeta | Contenido |
+| --- | --- |
+| `docs/PLAN_ENTREGA.md` | Qué se pidió, qué se hizo y qué quedó fuera |
+| `docs/negocio/` | Reglas de negocio numeradas, el flujo y sus transiciones |
+| `docs/datos/BASE_DE_DATOS.md` | Diseño de cada tabla, con las pruebas que se le hicieron |
+| `docs/api/CONTRATO_API.md` | Todas las rutas de la API: qué recibe y qué responde |
+| `docs/guias/` | Guía paso a paso para levantar el entorno |
+
+## Estructura del proyecto
+
+Arquitectura **por capas**: `controller` → `service` → `repository` → base de datos.
+
+```
+src/main/java/com/tickethub
+├── config/        # CORS, correo asíncrono, propiedades y los usuarios de prueba (DataSeeder)
+├── controller/    # rutas REST: reciben, validan y delegan; sin lógica
+├── dto/           # lo que entra (request) y lo que sale (response) de la API
+├── email/         # envío de correos: servicio, transportes (SMTP y Brevo) y mensajes
+├── entity/        # tablas mapeadas con JPA
+├── enums/         # roles, estatus, prioridades y acciones del flujo
+├── exception/     # errores propios y manejador global (formato uniforme)
+├── mapper/        # entidad ↔ DTO
+├── repository/    # acceso a datos
+├── report/        # el reporte de Excel
+├── security/      # JWT, filtro de autenticación y reglas de acceso
+├── service/       # lógica de negocio: reglas del flujo, permisos, reparto, adjuntos, dashboard
+└── util/          # utilidades pequeñas
+
+src/main/resources
+├── application.yml
+├── db/migration/  # V1 (esquema), V2 (catálogos), V3 (adjuntos)
+└── templates/email/
+
+src/test/java/    # pruebas, mismo árbol de paquetes
+docs/  postman/  k6/
+```
+
+## Alcance
+
+Esta entrega se concentra en que **el flujo de punta a punta funcione y esté bien protegido**. Quedan diseñadas, y documentadas en `docs/negocio/`, pero **no construidas**: la prioridad automática con Gemini, pedir información al solicitante (105), la reapertura, las tareas automáticas por tiempo, la redistribución por vacaciones, los comentarios dentro del folio y las pantallas de administración de usuarios.

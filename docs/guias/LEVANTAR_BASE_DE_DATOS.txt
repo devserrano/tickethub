@@ -64,9 +64,7 @@ Desde la carpeta del proyecto:
 Espera a que la fila de "mysql" diga (healthy). Puede tardar ~20 segundos.
 Si dice "starting", vuelve a correr "docker compose ps" en un rato.
 
-Esto también levanta MinIO (archivos) y Mailpit (la bandeja de correos de prueba).
-Si solo quieres la base (MinIO todavía no se usa, y a veces
-Docker no puede descargar la imagen de MinIO y el comando falla):
+Esto levanta MySQL y Mailpit (la bandeja de correos de prueba). Si solo quieres la base:
 
     docker compose up -d mysql
 
