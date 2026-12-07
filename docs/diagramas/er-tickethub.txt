@@ -1,0 +1,201 @@
+erDiagram
+    flujos ||--o{ estatus : "define"
+    flujos ||--o{ bpmManager : "instancia"
+    flujos ||--o{ docGeneral : "clasifica"
+    estatus ||--o{ docGeneral : "estatus actual"
+    estatus ||--o{ bpmInstanceTracker : "paso"
+    bpmManager ||--|| docGeneral : "controla"
+    bpmManager ||--o{ bpmInstanceTracker : "historial"
+    usuarios ||--o{ docGeneral : "crea"
+    usuarios ||--o{ bpmInstanceTracker : "asignado"
+    usuarios ||--o{ bpmInstanceTracker : "actor"
+    docGeneral ||--|| docTicketDetalle : "detalle"
+    categorias ||--o{ docTicketDetalle : "categoriza"
+    prioridades |o--o{ docTicketDetalle : "prioriza"
+    usuarios |o--o{ docTicketDetalle : "revisor"
+    usuarios |o--o{ docTicketDetalle : "agente"
+    docGeneral ||--o{ comentarios : "tiene"
+    usuarios ||--o{ comentarios : "escribe"
+    docGeneral ||--o{ adjuntos : "tiene"
+    usuarios ||--o{ adjuntos : "sube"
+    docGeneral ||--o{ folioCambios : "registra"
+    usuarios ||--o{ folioCambios : "modifica"
+    usuarios ||--o{ tokensRecuperacion : "solicita"
+    usuarios ||--o{ vacaciones : "toma"
+    usuarios ||--o{ vacaciones : "autoriza admin"
+    usuarios ||--o{ bitacoraAdministrativa : "ejecuta admin"
+    usuarios ||--o{ bitacoraAdministrativa : "afectado"
+    usuarios |o--o{ usuarios : "bloqueado por"
+
+    flujos {
+        smallint idFlujo PK
+        varchar clave UK
+        varchar nombre
+        varchar descripcion
+        boolean activo
+        boolean usaGemini
+        boolean permiteReapertura
+        boolean cierreAutomatico
+        boolean cancelacionAutomatica
+        tinyint geminiSegundosMax
+        tinyint diasParaCorregir
+        tinyint diasParaConfirmar
+        tinyint diasParaReabrir
+        tinyint reaperturasMaximas
+        datetime creadoEn
+        datetime actualizadoEn
+    }
+
+    estatus {
+        smallint idEstatus PK
+        smallint idFlujo FK
+        varchar nombre
+        varchar descripcion
+        varchar etiquetaSolicitante
+        boolean esFinal
+        varchar relojSla
+    }
+
+    usuarios {
+        bigint idUsuario PK
+        varchar numeroUsuario UK
+        varchar nombres
+        varchar apellidoPaterno
+        varchar apellidoMaterno
+        varchar email UK
+        varchar telefono
+        varchar passHash
+        varchar rol
+        boolean bloqueado
+        varchar tipoBloqueo
+        varchar motivoBloqueo
+        datetime bloqueadoEn
+        bigint idAdministradorBloqueo FK
+        datetime creadoEn
+        datetime actualizadoEn
+    }
+
+    vacaciones {
+        bigint idVacacion PK
+        bigint idUsuario FK
+        boolean activa
+        datetime iniciaEn
+        datetime terminaEn
+        bigint idAdministrador FK
+        datetime creadoEn
+    }
+
+    bpmManager {
+        bigint idBpmManager PK
+        smallint idFlujo FK
+        datetime creadoEn
+    }
+
+    docGeneral {
+        bigint idFolio PK
+        smallint idFlujo FK
+        smallint idEstatus FK
+        varchar titulo
+        bigint idCreador FK
+        bigint version
+        bigint idBpmManager FK
+        datetime creadoEn
+        datetime actualizadoEn
+    }
+
+    bpmInstanceTracker {
+        bigint idTracker PK
+        bigint idBpmManager FK
+        smallint idFlujo FK
+        smallint idEstatus FK
+        bigint idUsuarioAsignado FK
+        bigint idUsuarioActor FK
+        varchar accionEntrada
+        boolean activo
+        datetime iniciaEn
+        datetime terminaEn
+    }
+
+    categorias {
+        smallint idCategoria PK
+        varchar nombre UK
+        varchar descripcion
+        boolean activa
+    }
+
+    prioridades {
+        smallint idPrioridad PK
+        varchar clave UK
+        varchar nombre
+        smallint horasRespuesta
+        smallint horasResolucion
+    }
+
+    docTicketDetalle {
+        bigint idFolio PK
+        varchar descripcion
+        smallint idCategoria FK
+        smallint idPrioridad FK
+        varchar origenPrioridad
+        bigint idRevisor FK
+        bigint idAgente FK
+        varchar solucion
+        varchar motivoRechazo
+        varchar motivoCancelacion
+        tinyint reaperturas
+        datetime limiteRespuestaEn
+        datetime limiteResolucionEn
+        datetime primeraRespuestaEn
+        datetime resueltoEn
+    }
+
+    comentarios {
+        bigint idComentario PK
+        bigint idFolio FK
+        bigint idAutor FK
+        varchar texto
+        boolean interno
+        varchar accion
+        datetime creadoEn
+    }
+
+    adjuntos {
+        bigint idAdjunto PK
+        bigint idFolio FK
+        bigint idUsuario FK
+        varchar nombreOriginal
+        varchar tipo
+        int tamano
+        mediumblob contenido
+        datetime creadoEn
+    }
+
+    folioCambios {
+        bigint idCambio PK
+        bigint idFolio FK
+        bigint idUsuario FK
+        varchar campo
+        varchar valorAnterior
+        varchar valorNuevo
+        datetime creadoEn
+    }
+
+    tokensRecuperacion {
+        bigint idToken PK
+        bigint idUsuario FK
+        char tokenHash UK
+        datetime creadoEn
+        datetime venceEn
+        datetime usadoEn
+    }
+
+    bitacoraAdministrativa {
+        bigint idBitacora PK
+        bigint idAdministrador FK
+        bigint idUsuarioAfectado FK
+        varchar accion
+        varchar rolAnterior
+        varchar rolNuevo
+        varchar motivo
+        datetime creadoEn
+    }

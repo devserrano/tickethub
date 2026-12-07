@@ -1,0 +1,217 @@
+=====================================================================
+ TicketHub - Paso a paso para levantar tu base de datos (MySQL)
+=====================================================================
+
+Cada quien levanta su PROPIA base de datos en su compu, idéntica a la
+de los demás. No hay base compartida. No tienes que importar ningún SQL:
+las tablas y los usuarios de prueba se crean solos al arrancar la app.
+
+
+---------------------------------------------------------------------
+0. LO QUE NECESITAS TENER INSTALADO
+---------------------------------------------------------------------
+  - Docker Desktop (abierto y SIN pausar)
+  - JDK 21  (Temurin u OpenJDK 21. Ojo: NO el 25, ni el 17)
+  - IntelliJ IDEA
+  - Git
+
+
+---------------------------------------------------------------------
+1. BAJAR EL CÓDIGO
+---------------------------------------------------------------------
+Si ya tienes el repo clonado:
+
+    git checkout integracion
+    git pull
+
+Si no lo tienes:
+
+    git clone https://github.com/devserrano/tickethub.git
+    cd tickethub
+    git checkout integracion
+
+
+---------------------------------------------------------------------
+2. CREAR TU ARCHIVO .env
+---------------------------------------------------------------------
+El .env guarda tus contraseñas. NO se sube a GitHub, cada quien tiene el suyo.
+
+    cp .env.example .env
+
+Abre el .env y cambia todo lo que diga CAMBIAR:
+
+    DB_PASSWORD        -> una contraseña tuya
+    DB_ROOT_PASSWORD   -> otra contraseña tuya
+    JWT_SECRET         -> texto largo, mínimo 32 caracteres
+    ADMIN_PASSWORD     -> contraseña del usuario admin de prueba
+    DEMO_PASSWORD      -> contraseña de los otros 3 usuarios de prueba
+
+Reglas importantes al editar el .env:
+  - Sin espacios alrededor del "=":   DB_PORT=3307   (bien)
+  - NO pongas comentarios al final de una línea con valor.
+  - NUNCA subas el .env a Git. Ya está en el .gitignore, pero revisa
+    con "git status" que no aparezca.
+
+
+---------------------------------------------------------------------
+3. LEVANTAR MYSQL
+---------------------------------------------------------------------
+Desde la carpeta del proyecto:
+
+    docker compose up -d
+    docker compose ps
+
+Espera a que la fila de "mysql" diga (healthy). Puede tardar ~20 segundos.
+Si dice "starting", vuelve a correr "docker compose ps" en un rato.
+
+Esto levanta MySQL y Mailpit (la bandeja de correos de prueba). Si solo quieres la base:
+
+    docker compose up -d mysql
+
+
+---------------------------------------------------------------------
+4. CORRER LA APP
+---------------------------------------------------------------------
+En IntelliJ:
+  a) Abre la carpeta del proyecto (la raíz, donde está el pom.xml).
+  b) File > Project Structure > SDK = JDK 21.
+  c) Deja que Maven descargue las dependencias.
+  d) Corre la clase TicketHubApplication.
+     (El directorio de trabajo debe ser la raíz del proyecto, para
+      que la app lea tu .env. Es lo normal por defecto.)
+
+Al arrancar, en la consola debes ver algo así:
+
+    Migrating schema `tickethub` to version "1 - init schema"
+    Migrating schema `tickethub` to version "2 - seed categories"
+    Usuario semilla creado: admin@tickethub.local (ADMIN)
+    Usuario semilla creado: liberador@tickethub.local (LIBERADOR)
+    Usuario semilla creado: agente@tickethub.local (AGENT)
+    Usuario semilla creado: usuario@tickethub.local (USER)
+    Started TicketHubApplication
+
+Si ves eso, tu base ya quedó lista.
+
+
+---------------------------------------------------------------------
+5. USUARIOS DE PRUEBA
+---------------------------------------------------------------------
+    admin@tickethub.local       ADMINISTRADOR   contraseña: ADMIN_PASSWORD de tu .env
+    liberador@tickethub.local   LIBERADOR       contraseña: DEMO_PASSWORD de tu .env
+    agente@tickethub.local      AGENTE           contraseña: DEMO_PASSWORD de tu .env
+    usuario@tickethub.local     SOLICITANTE      contraseña: DEMO_PASSWORD de tu .env
+
+
+---------------------------------------------------------------------
+6. CONECTARTE CON DBEAVER O WORKBENCH (opcional, para ver las tablas)
+---------------------------------------------------------------------
+    Host:        localhost
+    Puerto:      el DB_PORT de tu .env (por defecto 3307)
+    Base:        tickethub
+    Usuario:     tickethub_app
+    Contraseña:  tu DB_PASSWORD
+
+Si te pide opciones del driver y falla la conexión, agrega:
+    allowPublicKeyRetrieval=true   y   useSSL=false
+
+
+---------------------------------------------------------------------
+7. COMANDOS ÚTILES
+---------------------------------------------------------------------
+    docker compose ps                  ver si está corriendo y healthy
+    docker compose stop mysql          pausar la base (no pierdes datos)
+    docker compose start mysql         reanudarla
+    docker compose logs -f mysql       ver los logs de MySQL
+    docker compose down                apagar todo (los datos se conservan)
+    docker compose down -v             BORRA TODO, incluida la base.
+                                       Úsalo solo para empezar de cero.
+
+
+---------------------------------------------------------------------
+8. SI ALGO FALLA
+---------------------------------------------------------------------
+"port is already allocated" / "Bind for 127.0.0.1:3307 failed"
+    -> Otro programa ya usa ese puerto. En tu .env cambia DB_PORT a
+       otro número (por ejemplo 3309) y corre de nuevo:
+           docker compose up -d
+
+"Docker Desktop is manually paused"
+    -> Despausa Docker Desktop (ícono de la ballena > Resume).
+
+La app dice que falta DB_PASSWORD o no conecta
+    -> No creaste el .env (paso 2), o IntelliJ no está corriendo desde
+       la raíz del proyecto.
+
+"Access denied for user" al arrancar la app
+    -> Cambiaste la contraseña en el .env DESPUÉS de crear la base.
+       MySQL guarda la contraseña la primera vez. Solución (borra tu
+       base local y empieza de cero):
+           docker compose down -v
+           docker compose up -d
+
+Error de versión de Java ("invalid target release" o similar)
+    -> En IntelliJ pon JDK 21 como SDK del proyecto.
+
+El contenedor se queda en "unhealthy" o reinicia
+    -> Mira el motivo con:  docker compose logs mysql
+
+"Table ... already exists" o error de Flyway
+    -> Tu base quedó a medias. Empieza de cero:
+           docker compose down -v
+           docker compose up -d
+
+
+---------------------------------------------------------------------
+9. REGLAS DEL EQUIPO PARA LA BASE DE DATOS
+---------------------------------------------------------------------
+  - NUNCA edites una migración que ya existe (V1, V2...). Si ya se
+    ejecutó en la compu de alguien, Flyway marca error de checksum.
+  - Para cambiar tablas, crea un archivo NUEVO en
+    src/main/resources/db/migration, por ejemplo:
+        V3__agregar_algo.sql
+  - Antes de crearlo, AVISA EN EL GRUPO qué número vas a usar, para que
+    dos personas no hagan V3 al mismo tiempo (se rompe Flyway).
+  - Los datos que metas en tu base (tickets de prueba) son solo tuyos,
+    no se comparten con los demás.
+  - Nunca subas .env ni contraseñas reales a GitHub.
+
+
+---------------------------------------------------------------------
+8. CORREOS
+---------------------------------------------------------------------
+El sistema manda correos (recuperar contraseña, folio creado, folio en tu bandeja).
+Salen DESPUÉS de guardar y en segundo plano: si el correo falla, la acción no se deshace.
+
+EN TU COMPU (Mailpit, una bandeja falsa: nada sale a internet)
+
+    docker compose up -d mailpit
+
+Abre http://localhost:8025 para ver los correos. Con el .env.example ya funciona
+(MAIL_HOST=localhost, MAIL_PORT=1025).
+
+EN RAILWAY (correos reales, con Brevo por su API)
+Railway BLOQUEA el SMTP saliente (puertos 25, 465 y 587) en los planes gratis: con SMTP la conexión se
+agota (Connection timed out) y el correo nunca sale. Por eso en Railway se usa la API de Brevo, que viaja
+por HTTPS (puerto 443) y sí pasa. Es la misma cuenta de Brevo.
+
+1. Cuenta en brevo.com (plan gratis, 300 correos al día) y un remitente verificado:
+   menú de tu nombre > Remitentes, dominios e IP dedicadas > Remitentes.
+2. Una CLAVE DE API (distinta de la clave SMTP): menú de tu nombre > SMTP y API > pestaña
+   "Claves API y MCP" > Generar una nueva clave API. Se muestra una sola vez: cópiala.
+3. En Railway, servicio tickethub > Variables, agrega (y borra las MAIL_HOST, MAIL_PORT, MAIL_USERNAME,
+   MAIL_PASSWORD, MAIL_SMTP_AUTH y MAIL_STARTTLS si las habías puesto: ya no se usan):
+
+    MAIL_PROVIDER=brevo-api
+    BREVO_API_KEY=<la clave de API>
+    MAIL_FROM=<el remitente que verificaste en Brevo>
+    FRONTEND_PUBLIC_URL=https://TU-USUARIO.github.io/tickethub-web
+
+4. Pulsa Update Variables y luego el botón Deploy / Redeploy para aplicarlas.
+5. Prueba: "¿Olvidaste tu contraseña?" con un correo que exista. En los logs de Railway debe salir
+   "Correo 'password-reset' enviado", y en Brevo > Transaccional > Logs el envío.
+
+Si falla, el log dice la causa: "Brevo respondió 401" = clave de API incorrecta; "Brevo respondió 400 ...
+Sender" = el MAIL_FROM no es un remitente verificado.
+
+FRONTEND_PUBLIC_URL es la dirección que llevan los enlaces de los correos: una sola, sin barra final.
+(FRONTEND_URL, en cambio, es la lista de orígenes permitidos por CORS.)
