@@ -45,7 +45,13 @@ Cualquier rol puede crear folios, ver su dashboard, cambiar su contraseña y rec
 
 ## Diagramas
 
-### 1. Arquitectura y despliegue
+### 1. Flujo del proceso
+
+Diseño completo del flujo. Lo construido es la **versión 1**; lo marcado como versión 2 (Gemini, recálculo de SLA, estatus 105, reapertura y tareas automáticas) quedó diseñado pero fuera de esta entrega.
+
+![Diagrama de flujo de TicketHub](docs/diagramas/flujo-tickethub.png)
+
+### 2. Arquitectura y despliegue
 
 ```mermaid
 flowchart LR
@@ -69,7 +75,7 @@ flowchart LR
 
 En local, el correo no sale a internet: va a **Mailpit** (una bandeja de prueba en Docker).
 
-### 2. Estados de un folio
+### 3. Estados de un folio
 
 Los ids (101 a 108) son los de la tabla `estatus`.
 
@@ -99,28 +105,13 @@ stateDiagram-v2
 Cada flecha es una acción de `POST /tickets/{id}/actions` y solo la puede hacer el rol que le toca.
 Sigue diseñado en `docs/negocio/` pero **fuera de esta entrega**: pedir información al solicitante (105), reapertura, cierre y cancelación automáticos por tiempo, y la prioridad con Gemini.
 
-### 3. Modelo de datos (las tablas que usa el sistema)
+### 4. Modelo entidad-relación
 
-```mermaid
-erDiagram
-    usuarios ||--o{ docGeneral : "crea (idCreador)"
-    docGeneral ||--|| docTicketDetalle : "su detalle (1 a 1)"
-    docGeneral ||--|| bpmManager : "su trackeo (1 a 1)"
-    bpmManager ||--o{ bpmInstanceTracker : "un paso por cada estatus"
-    estatus ||--o{ docGeneral : "estatus actual"
-    estatus ||--o{ bpmInstanceTracker : "estatus del paso"
-    categorias ||--o{ docTicketDetalle : "clasifica"
-    prioridades ||--o{ docTicketDetalle : "urgencia y SLA"
-    usuarios ||--o{ docTicketDetalle : "revisa / atiende"
-    usuarios ||--o{ bpmInstanceTracker : "asignado / actor"
-    docGeneral ||--o{ adjuntos : "archivos"
-    usuarios ||--o{ adjuntos : "los sube"
-    usuarios ||--o{ tokensRecuperacion : "recuperar contraseña"
-```
+Las 15 tablas y 4 vistas que crean las migraciones de Flyway. El código fuente del diagrama está en [`docs/diagramas/er-tickethub.txt`](docs/diagramas/er-tickethub.txt) y el diseño tabla por tabla en `docs/datos/BASE_DE_DATOS.md`. Las tablas `comentarios`, `bitacoraAdministrativa`, `folioCambios` y `vacaciones` están creadas para la versión 2 y esta entrega no las usa.
 
-Hay tablas más que quedaron **diseñadas y creadas** pero que esta entrega no usa (`comentarios`, `bitacoraAdministrativa`, `folioCambios`, `vacaciones` desde una pantalla). El diseño completo, tabla por tabla, está en `docs/datos/BASE_DE_DATOS.md`.
+![Modelo entidad-relación de TicketHub](docs/diagramas/er-tickethub.png)
 
-### 4. Secuencia: crear un folio
+### 5. Secuencia: crear un folio
 
 ```mermaid
 sequenceDiagram
@@ -249,12 +240,26 @@ mvn test                          # las pruebas
 
 ## Pruebas
 
+**Unitarias (JUnit 5):**
+
 ```bash
 mvn test        # pruebas unitarias
 mvn verify      # lo mismo que corre el CI
 ```
 
-Las pruebas cubren las reglas de permisos del flujo (quién puede cada acción en cada estatus), el reparto a Liberadores, las reglas de los archivos adjuntos (tipo por contenido, nombre, tamaño), la generación del Excel, el cambio de contraseña y el envío por la API de Brevo. **GitHub Actions** las corre en cada *pull request*.
+Cubren las reglas de permisos del flujo (quién puede cada acción en cada estatus), el reparto a Liberadores, las reglas de los archivos adjuntos (tipo por contenido, nombre, tamaño), la generación del Excel, el cambio de contraseña y el envío por la API de Brevo. **GitHub Actions** las corre en cada *pull request*.
+
+**Postman:** la colección y el entorno local están en [`postman/`](postman/README.md). La carpeta **Flujo Completo** recorre un folio de punta a punta con pruebas automáticas en cada petición:
+
+```bash
+newman run postman/TicketHub.postman_collection.json -e postman/local.postman_environment.json --folder "Flujo Completo" --env-var solicitantePassword=<DEMO_PASSWORD> --env-var adminPassword=<ADMIN_PASSWORD>
+```
+
+**Carga (k6):** tres scripts en [`k6/`](k6/README.md): humo, carga y errores, con la meta de p95 menor a 500 ms.
+
+```bash
+k6 run -e EMAIL=usuario@tickethub.local -e PASSWORD=<DEMO_PASSWORD> k6/smoke-test.js
+```
 
 ## Despliegue
 
@@ -287,6 +292,9 @@ Todo está en `docs/` y cada cosa vive en un solo lugar:
 | `docs/datos/BASE_DE_DATOS.md` | Diseño de cada tabla, con las pruebas que se le hicieron |
 | `docs/api/CONTRATO_API.md` | Todas las rutas de la API: qué recibe y qué responde |
 | `docs/guias/` | Guía paso a paso para levantar el entorno |
+| `docs/diagramas/` | Diagrama de flujo, modelo entidad-relación (imagen y código fuente) |
+| `docs/TicketHub-Documentacion.docx` | Documento completo del proyecto |
+| `docs/TicketHub-Presentacion.pptx` | Presentación |
 
 ## Estructura del proyecto
 

@@ -33,8 +33,8 @@ Las reglas mandan. El flujo las aplica, el dibujo lo explica, la base de datos l
 4. Los borradores y vistas previas viven **fuera del proyecto** (en una carpeta temporal), no aquí.
 5. Un dato (por ejemplo, las horas de SLA) se escribe en **un solo documento**; los demás lo mencionan, no lo copian.
 
-## Pendientes de ordenar
+## Otros documentos
 
-- El `README.md` de la raíz del proyecto tiene un diagrama de estados y un modelo de datos **antiguos**; se reescriben al congelar el flujo y la base de datos.
-- Estos documentos **todavía no están subidos a git**.
-- Las carpetas `k6/` y `postman/` (en la raíz) tienen solo un README de apoyo; se llenan al llegar a las pruebas.
+- [`TicketHub-Documentacion.docx`](TicketHub-Documentacion.docx): documento completo del proyecto (qué es, diagramas, cómo correrlo, pruebas, despliegue).
+- [`TicketHub-Presentacion.pptx`](TicketHub-Presentacion.pptx): presentación.
+- [`diagramas/`](diagramas/): diagrama de flujo, modelo entidad-relación y el código fuente de este último.
