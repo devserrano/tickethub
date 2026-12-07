@@ -4,7 +4,7 @@
 Las reglas numeradas están en `REGLAS_DE_NEGOCIO.md`, el dibujo en `FLUJO_DIAGRAMA.md` y la base de datos en `../datos/BASE_DE_DATOS.md`.
 **Los nombres de campos que aparecen aquí (`reviewer_id`, `closed_at`...) son provisionales:** los definitivos se deciden en `BASE_DE_DATOS.md`. Los roles se escriben con sus nombres nuevos: `SOLICITANTE`, `LIBERADOR`, `AGENTE`, `ADMINISTRADOR`.
 
-Marcas: ⏳ = decisión pendiente (con mi propuesta como valor por omisión) · ⏸ pausa el SLA · ▶ lo reanuda · ⏹ lo detiene · ✉ sale un correo.
+Marcas: ⏸ pausa el SLA · ▶ lo reanuda · ⏹ lo detiene · ✉ sale un correo.
 
 ## 1. Estatus
 
@@ -50,7 +50,7 @@ Cada acción es `POST /tickets/{id}/actions` con `{ "action": "...", ... }`.
 | 9 | `RESOLVE` | 104 → 106 | agente asignado, Admin | `solution` | 1 a 5000, no solo espacios | `solution`; `resolved_at`; ⏹; marca si se venció | resuelto → dueño (con la solución) |
 | 10 | `CONFIRM` | 106 → 107 | dueño | — | — | `closed_at` | — |
 | 11 | `AUTO_CLOSE` | 106 → 107 | **Sistema** | — | `resolved_at` de hace **3 días o más** | `closed_at`; actor = usuario `sistema` | — |
-| 12 | `REOPEN` | 106 → 104 | dueño, Admin | `reason` | hoy < `resolved_at` + 3 días; `reopen_count` < 3 | SLA de resolución **reinicia**; `reopen_count` + 1; limpia `solution`. Si el agente ya no está disponible, el sistema elige al agente disponible con menos folios ⏳ | reabierto → agente |
+| 12 | `REOPEN` | 106 → 104 | dueño, Admin | `reason` | hoy < `resolved_at` + 3 días; `reopen_count` < 3 | SLA de resolución **reinicia**; `reopen_count` + 1; limpia `solution`. Si el agente ya no está disponible, el sistema elige al agente disponible con menos folios | reabierto → agente |
 | 13 | `AUTO_CANCEL_REJECTED` | 102 → 108 | **Sistema** | — | **7 días** en 102 | `closed_at`; actor = `sistema` | cancelado → dueño |
 | 14 | `ADMIN_CANCEL` | 101 a 106 → 108 | Admin | `reason` | motivo 1 a 500 | `closed_at`; ⏹ | cancelado → dueño (y agente si hay) |
 | 15 | `REASSIGN_REVIEWER` | 103 → 103 | Admin | `reviewerId` | Liberador no bloqueado, no de vacaciones, no el creador | `reviewer_id` | folio en tu bandeja → Liberador nuevo |
@@ -81,7 +81,7 @@ Un usuario puede ocupar **más de un papel** en el mismo folio (por ejemplo, un 
 
 - **Reparto:** al crear, y al volver de una corrección, el sistema elige al Liberador con **menos folios en su bandeja** (los que están en 103). El reparto se hace dentro de una **transacción que bloquea el conteo**, para que dos folios simultáneos no caigan al mismo Liberador.
 - **Vacaciones:** la tabla **`vacaciones`** (con la bandera `activa`), que **solo maneja el Admin**. Quien está de vacaciones **no recibe folios nuevos** y **no aparece** como opción de agente.
-- **Folios que ya tenía:** al activar la bandera, el **sistema los redistribuye de manera equitativa** entre los demás Liberadores (si era Liberador) o agentes (si era agente) disponibles, y se registra en el historial. El Admin solo **marca la bandera y supervisa**. ⏳ (por omisión: automático). Si hiciera falta, el Admin también puede reasignar a mano. El dashboard muestra "folios con responsable de vacaciones" para que no se pasen.
+- **Folios que ya tenía:** al activar la bandera, el **sistema los redistribuye de manera equitativa** entre los demás Liberadores (si era Liberador) o agentes (si era agente) disponibles, y se registra en el historial. El Admin solo **marca la bandera y supervisa**. (automático). Si hiciera falta, el Admin también puede reasignar a mano. El dashboard muestra "folios con responsable de vacaciones" para que no se pasen.
 - **Red de seguridad:** si no hubiera Liberador disponible, el folio queda en 101 y el Admin lo ve en una lista "sin revisor".
 - **Bloquear o cambiar el rol** de un Liberador o agente con folios pendientes **se impide** hasta reasignarlos.
 - **Siempre debe haber un Administrador sin bloquear:** no se puede bloquear ni quitar el rol al último.
@@ -132,7 +132,7 @@ Un usuario puede ocupar **más de un papel** en el mismo folio (por ejemplo, un 
 | `ticket-reopened` | agente | `REOPEN` | MVP |
 | `user-responded` | agente | `RESPOND` | MVP |
 | `new-folio` | Liberador | `ASSIGN_REVIEWER` y `REASSIGN_REVIEWER` (te llegó un folio a tu bandeja) | MVP |
-| `sla-warning` | agente y Liberador | el SLA está por vencer | ⏳ después del MVP |
+| `sla-warning` | agente y Liberador | el SLA está por vencer | Versión 2 |
 
 **Hay correos para el solicitante y para el personal**, siempre de trabajo (nada de publicidad ni avisos que no sean del flujo). Los correos salen **después del commit** y en segundo plano: si fallan, la acción ya quedó hecha. Si el destinatario está bloqueado, se omite. Nunca llevan comentarios internos. Al solicitante se le muestra un **"tiempo estimado de atención"**, no una fecha límite.
 
@@ -220,14 +220,14 @@ Sin nombres definitivos (esos se deciden en `../datos/BASE_DE_DATOS.md`):
 | ¿Cuál es el papel del Admin? | **Supervisa**: acceso a todo, sin trabajo diario obligatorio |
 | ¿Correos al personal? | **Sí**: son de trabajo (folio en la bandeja, asignación, respuesta del usuario, reapertura) |
 
-**Pendientes (con valor por omisión)**
+**Decisiones adicionales**
 
-| Decisión | Valor por omisión |
+| Decisión | Valor |
 | --- | --- |
 | Al marcar vacaciones, ¿el sistema redistribuye los folios solo? | Sí, de manera equitativa |
 | Al reabrir con el agente no disponible | El sistema elige al disponible con menos folios |
 | Hora de las tareas diarias | 6:00 America/Mexico_City |
-| Correo `sla-warning` (SLA por vencer) | Después del MVP |
+| Correo `sla-warning` (SLA por vencer) | Versión 2 |
 
 
 ## 14. Estrategia de pruebas
@@ -252,5 +252,3 @@ Sin nombres definitivos (esos se deciden en `../datos/BASE_DE_DATOS.md`):
 | 8 | Gemini |
 | 9 | Administración de usuarios y categorías, y gráficas |
 | 10 | Front: cada pantalla justo **después** del paso de back que usa |
-
-Congelar el código el **8 de diciembre**; el 9 y el 10, ensayo y entrega.

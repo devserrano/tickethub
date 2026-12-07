@@ -29,9 +29,8 @@ Las reglas mandan. El flujo las aplica, el dibujo lo explica, la base de datos l
 
 1. **No se crea un documento nuevo** sin agregarlo a esta tabla. Si no cabe en ninguno, se pregunta antes.
 2. Lo que se descarta **se borra**: no se deja un "histórico". La bitácora de decisiones de `REGLAS_DE_NEGOCIO.md` guarda el *por qué* de cada cambio.
-3. Lo provisional se marca con ⏳ y se resuelve o se elimina.
-4. Los borradores y vistas previas viven **fuera del proyecto** (en una carpeta temporal), no aquí.
-5. Un dato (por ejemplo, las horas de SLA) se escribe en **un solo documento**; los demás lo mencionan, no lo copian.
+3. Los borradores y vistas previas viven **fuera del proyecto** (en una carpeta temporal), no aquí.
+4. Un dato (por ejemplo, las horas de SLA) se escribe en **un solo documento**; los demás lo mencionan, no lo copian.
 
 ## Otros documentos
 
