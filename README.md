@@ -143,7 +143,7 @@ sequenceDiagram
 | Datos | MySQL 8.4, Spring Data JPA, JDBC, Flyway (migraciones) |
 | Correo | Spring Mail + plantillas Thymeleaf; Mailpit en local, API de Brevo en producción |
 | Reporte | Apache POI (Excel) |
-| Pruebas | JUnit 5, Mockito, AssertJ |
+| Pruebas | JUnit 5, Mockito, AssertJ, Postman y Newman, k6 |
 | Front | HTML, Tailwind CSS (CDN) y JavaScript sin framework |
 | Infra | Docker y docker compose, GitHub Actions (CI), Railway (back y base) y GitHub Pages (front) |
 
