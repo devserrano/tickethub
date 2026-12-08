@@ -22,7 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 /** Reglas de acceso: qué rutas son públicas, cuáles piden token y cómo se valida ese token. */
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity // permite @PreAuthorize("hasRole('ADMIN')") en los controllers y services
+@EnableMethodSecurity // permite @PreAuthorize("hasRole('ADMINISTRADOR')") en los controllers y services
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -47,6 +47,8 @@ public class SecurityConfig {
                                 ApiPaths.AUTH + "/forgot-password",
                                 ApiPaths.AUTH + "/reset-password").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        // Sin esto, un error interno se respondería como "falta el token"
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthFilter(jwtService, userDetailsService),

@@ -107,7 +107,7 @@ Sigue diseñado en `docs/negocio/` pero **fuera de esta entrega**: pedir informa
 
 ### 4. Modelo entidad-relación
 
-Las 15 tablas y 4 vistas que crean las migraciones de Flyway. El código fuente del diagrama está en [`docs/diagramas/er-tickethub.txt`](docs/diagramas/er-tickethub.txt) y el diseño tabla por tabla en `docs/datos/BASE_DE_DATOS.md`. Las tablas `comentarios`, `bitacoraAdministrativa`, `folioCambios` y `vacaciones` están creadas para la versión 2 y esta entrega no las usa.
+Las 15 tablas y 4 vistas que crean las migraciones de Flyway. El código fuente del diagrama está en [`docs/diagramas/er-tickethub.txt`](docs/diagramas/er-tickethub.txt) y la descripción de las tablas en `docs/datos/BASE_DE_DATOS.md`. Las tablas `comentarios`, `bitacoraAdministrativa`, `folioCambios` y `vacaciones` están creadas para la versión 2 y esta entrega no las usa.
 
 ![Modelo entidad-relación de TicketHub](docs/diagramas/er-tickethub.png)
 
@@ -247,7 +247,7 @@ mvn test        # pruebas unitarias
 mvn verify      # lo mismo que corre el CI
 ```
 
-Cubren las reglas de permisos del flujo (quién puede cada acción en cada estatus), el reparto a Liberadores, las reglas de los archivos adjuntos (tipo por contenido, nombre, tamaño), la generación del Excel, el cambio de contraseña y el envío por la API de Brevo. **GitHub Actions** las corre en cada *pull request*.
+Cubren las reglas de permisos del flujo (quién puede cada acción en cada estatus), quién puede ver cada folio, las reglas de los archivos adjuntos (tipo por contenido, nombre, tamaño), la generación del Excel, el cambio de contraseña y el envío por la API de Brevo. **GitHub Actions** las corre en cada *pull request*.
 
 **Postman:** la colección y el entorno local están en [`postman/`](postman/README.md). La carpeta **Flujo Completo** recorre un folio de punta a punta con pruebas automáticas en cada petición:
 
@@ -283,13 +283,12 @@ k6 run -e EMAIL=usuario@tickethub.local -e PASSWORD=<DEMO_PASSWORD> k6/smoke-tes
 
 ## Documentación
 
-Todo está en `docs/` y cada cosa vive en un solo lugar:
+La documentación está en `docs/`:
 
 | Carpeta | Contenido |
 | --- | --- |
-| `docs/PLAN_ENTREGA.md` | Qué se pidió, qué se hizo y qué quedó fuera |
 | `docs/negocio/` | Reglas de negocio numeradas, el flujo y sus transiciones |
-| `docs/datos/BASE_DE_DATOS.md` | Diseño de cada tabla, con las pruebas que se le hicieron |
+| `docs/datos/BASE_DE_DATOS.md` | Tablas, vistas, catálogos y convenciones |
 | `docs/api/CONTRATO_API.md` | Todas las rutas de la API: qué recibe y qué responde |
 | `docs/guias/` | Guía paso a paso para levantar el entorno |
 | `docs/diagramas/` | Diagrama de flujo, modelo entidad-relación (imagen y código fuente) |
