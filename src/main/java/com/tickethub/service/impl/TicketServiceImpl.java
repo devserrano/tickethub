@@ -51,7 +51,7 @@ public class TicketServiceImpl implements TicketService {
 
     private static final short FLUJO_SOLICITUD_TICKET = 1;
     private static final int MAX_PAGE_SIZE = 50;
-    /** Sin Gemini (todavía), toda prioridad nace MEDIA (GEM-02) y se marca como "por omisión". */
+    /** Toda prioridad nace MEDIA (GEM-02) y se marca como "por omisión". */
     private static final String DEFAULT_PRIORITY = "MEDIA";
 
     private final CategoriaRepository categoriaRepository;

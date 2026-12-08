@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /**
- * Crea los usuarios semilla al arrancar: el Administrador primero, luego los de demostración y al final
+ * Crea los usuarios semilla al arrancar: el Administrador primero, luego uno por cada rol y al final
  * `sistema` (R6: lo bloquea el Administrador, así que tiene que existir antes). Flyway no lee variables
  * de entorno, por eso esto va aquí y no en un .sql: así la contraseña nunca queda escrita en el repo.
  * Es idempotente: si el correo ya existe no hace nada (no pisa contraseñas cambiadas).
@@ -36,9 +36,9 @@ public class DataSeeder implements CommandLineRunner {
         // Encoder propio y no el bean de seguridad: así no dependemos del trabajo de auth y el hash es BCrypt estándar.
         var encoder = new BCryptPasswordEncoder();
         createIfMissing(encoder, ADMIN_EMAIL, "Administrador", "TicketHub", Role.ADMINISTRADOR, seed.adminPassword());
-        createIfMissing(encoder, "liberador@tickethub.local", "Liberador", "Demo", Role.LIBERADOR, seed.demoPassword());
-        createIfMissing(encoder, "agente@tickethub.local", "Agente", "Demo", Role.AGENTE, seed.demoPassword());
-        createIfMissing(encoder, "usuario@tickethub.local", "Solicitante", "Demo", Role.SOLICITANTE, seed.demoPassword());
+        createIfMissing(encoder, "liberador@tickethub.local", "Liberador", "TicketHub", Role.LIBERADOR, seed.demoPassword());
+        createIfMissing(encoder, "agente@tickethub.local", "Agente", "TicketHub", Role.AGENTE, seed.demoPassword());
+        createIfMissing(encoder, "usuario@tickethub.local", "Solicitante", "TicketHub", Role.SOLICITANTE, seed.demoPassword());
         createSystemUser();
     }
 

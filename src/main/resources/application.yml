@@ -56,7 +56,7 @@ server:
 management:
   health:
     mail:
-      enabled: false   # sin Mailpit/SMTP el health marcaría DOWN; reactivar cuando el correo sea parte del sistema
+      enabled: false   # el correo no es indispensable: si falla, la aplicación sigue disponible
   endpoints:
     web:
       exposure:
