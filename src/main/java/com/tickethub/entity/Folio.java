@@ -14,7 +14,6 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-/** Lo más importante de un folio de cualquier flujo (tabla `docGeneral`). El resto vive en FolioDetalle. */
 @Entity
 @Table(name = "docGeneral")
 @Getter
@@ -39,7 +38,6 @@ public class Folio {
     @Column(nullable = false)
     private Long idCreador;
 
-    /** Bloqueo optimista: si dos personas cambian el folio a la vez, la segunda recibe un error (409). */
     @Version
     @Column(nullable = false)
     private Long version;

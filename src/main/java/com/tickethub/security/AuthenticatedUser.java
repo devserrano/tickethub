@@ -9,11 +9,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-/**
- * El usuario "tal como lo ve Spring Security". Es un envoltorio de la entidad User:
- * así la seguridad no depende de JPA y el resto de la app puede pedir el id o el rol
- * de quien hace la petición con @AuthenticationPrincipal.
- */
 @Getter
 public class AuthenticatedUser implements UserDetails {
 
@@ -48,7 +43,6 @@ public class AuthenticatedUser implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // el prefijo ROLE_ es la convención de Spring: hasRole("ADMINISTRADOR") busca ROLE_ADMINISTRADOR
         return List.of(new SimpleGrantedAuthority("ROLE_" + rol.name()));
     }
 
@@ -62,7 +56,6 @@ public class AuthenticatedUser implements UserDetails {
         return email;
     }
 
-    /** Un usuario bloqueado no puede entrar, ni con un token que todavía no vence (AUT-06, R9). */
     @Override
     public boolean isEnabled() {
         return !bloqueado;

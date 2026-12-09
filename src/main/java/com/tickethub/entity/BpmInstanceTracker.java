@@ -11,10 +11,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * El trackeo: una fila por cada paso del folio, y una sola activa. La columna calculada `activoUnico`
- * existe solo en la base (garantiza una fila activa por folio) y no se mapea.
- */
 @Entity
 @Table(name = "bpmInstanceTracker")
 @Getter

@@ -13,12 +13,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-/**
- * Manda por la API HTTPS de Brevo (puerto 443). Railway bloquea el SMTP saliente (puertos 25, 465 y 587) en sus
- * planes gratis, así que allá el SMTP se queda esperando hasta agotarse; HTTPS sí pasa. Es el mismo servicio y la
- * misma cuenta de Brevo, solo otra puerta. Se activa con MAIL_PROVIDER=brevo-api y BREVO_API_KEY.
- * El remitente (MAIL_FROM) debe ser uno verificado en Brevo.
- */
+// en railway el correo sale por la api de brevo
 @Component
 @ConditionalOnProperty(name = "app.mail.provider", havingValue = "brevo-api")
 public class BrevoApiMailTransport implements MailTransport {
@@ -31,7 +26,6 @@ public class BrevoApiMailTransport implements MailTransport {
     @Autowired
     public BrevoApiMailTransport(@Value("${app.mail.brevo-api-url:https://api.brevo.com}") String baseUrl,
                                  @Value("${app.mail.brevo-api-key:}") String apiKey) {
-        // Con tiempo límite: un correo que no responde no debe quedarse esperando para siempre
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout((int) Duration.ofSeconds(10).toMillis());
         factory.setReadTimeout((int) Duration.ofSeconds(15).toMillis());
@@ -39,7 +33,6 @@ public class BrevoApiMailTransport implements MailTransport {
         this.apiKey = apiKey;
     }
 
-    /** Para las pruebas: recibe un cliente ya armado (con un servidor falso). */
     BrevoApiMailTransport(RestClient client, String apiKey) {
         this.client = client;
         this.apiKey = apiKey;
@@ -64,7 +57,6 @@ public class BrevoApiMailTransport implements MailTransport {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException e) {
-            // Brevo explica el rechazo en el cuerpo (p. ej. remitente no verificado); la clave nunca viaja ahí
             throw new IllegalStateException("Brevo respondió " + e.getStatusCode().value() + ": "
                     + e.getResponseBodyAsString(), e);
         }

@@ -9,11 +9,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-/**
- * CORS: el navegador solo deja que el front (otro puerto o dominio) llame a la API si la API lo permite.
- * Se permiten los orígenes de app.frontend-url (FRONTEND_URL), que puede traer varios separados por coma,
- * por ejemplo: http://localhost:5173,https://mi-front.up.railway.app
- */
+// desde que paginas se puede llamar a la api
 @Configuration
 @RequiredArgsConstructor
 public class CorsConfig {
@@ -33,7 +29,6 @@ public class CorsConfig {
         return source;
     }
 
-    /** Separa por comas y quita espacios y la "/" final: un origen es solo esquema + dominio + puerto. */
     private List<String> allowedOrigins() {
         return Arrays.stream(appProperties.frontendUrl().split(","))
                 .map(String::trim)

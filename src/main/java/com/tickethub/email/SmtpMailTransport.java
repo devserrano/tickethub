@@ -7,7 +7,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
-/** Manda por SMTP (MAIL_HOST y MAIL_PORT). Es el valor por defecto: en local apunta a Mailpit (puerto 1025). */
+// en local el correo cae en mailpit
 @Component
 @ConditionalOnProperty(name = "app.mail.provider", havingValue = "smtp", matchIfMissing = true)
 @RequiredArgsConstructor

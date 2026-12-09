@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Arma lo que la API muestra de un folio, según quién lo pide. */
 @Component
 @RequiredArgsConstructor
 public class TicketMapper {
@@ -43,7 +42,6 @@ public class TicketMapper {
         String prioridad = detalle.getIdPrioridad() == null ? null
                 : prioridadRepository.findById(detalle.getIdPrioridad()).map(Prioridad::getClave).orElse(null);
 
-        // Quién atiende el folio es información del personal: quien solo es solicitante no la ve
         boolean staff = viewer.getRol() != Role.SOLICITANTE;
         List<String> acciones = TicketPolicy.available(folio, detalle, viewer).stream().map(TicketAction::name).toList();
 
@@ -57,7 +55,6 @@ public class TicketMapper {
                 attachmentStore.list(folio.getId(), staff, viewer.getId()));
     }
 
-    /** El recorrido del folio. Los nombres de quién hizo cada paso son del personal (HIS-04). */
     private List<TicketStep> history(Folio folio, boolean staff) {
         List<BpmInstanceTracker> steps = trackerRepository.findByIdBpmManagerOrderByIdAsc(folio.getIdBpmManager());
         Map<Short, Estatus> estatus = estatusRepository.findAll().stream()

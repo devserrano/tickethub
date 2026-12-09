@@ -16,7 +16,6 @@ public class CategoryController {
 
     private final CategoriaRepository categoriaRepository;
 
-    /** Las categorías activas, para el selector de "Nuevo folio". Cualquier persona con sesión puede verlas. */
     @GetMapping
     public List<CategoryResponse> list() {
         return categoriaRepository.findByActivaTrueOrderByNombreAsc().stream()

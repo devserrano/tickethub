@@ -17,7 +17,6 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
-    /** El tablero de quien pregunta: cuenta solo los folios que esa persona puede ver. */
     @GetMapping
     public DashboardResponse get(@AuthenticationPrincipal AuthenticatedUser actor) {
         return dashboardService.get(actor);

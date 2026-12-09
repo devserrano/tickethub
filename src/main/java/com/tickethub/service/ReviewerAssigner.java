@@ -6,14 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Elige a qué Liberador le toca un folio (REV-01): no bloqueado, no de vacaciones, no el creador, con menos folios
- * en su bandeja (estatus 103) y, si hay empate, el que lleva más tiempo sin recibir uno.
- *
- * REV-02: antes de contar, se bloquean las filas de los Liberadores. Dos folios creados a la vez hacen fila:
- * el segundo espera a que el primero termine y ya ve el conteo actualizado, así no caen al mismo Liberador.
- * Debe llamarse dentro de una transacción READ_COMMITTED para ver lo último que otros guardaron.
- */
+// elige al liberador con menos folios
 @Component
 @RequiredArgsConstructor
 public class ReviewerAssigner {
@@ -37,14 +30,13 @@ public class ReviewerAssigner {
 
     private final JdbcTemplate jdbc;
 
-    /** El id del Liberador elegido, o vacío si no hay ninguno disponible (el folio se queda en 101, REV-03). */
     public Optional<Long> pick(long creatorId) {
+        // bloqueo para que dos folios no caigan al mismo tiempo
         jdbc.queryForList(LOCK_LIBERADORES);
         List<Long> chosen = jdbc.queryForList(PICK, Long.class, creatorId);
         return chosen.stream().findFirst();
     }
 
-    /** ¿Este Liberador sigue disponible (no bloqueado, no de vacaciones y no es el creador)? Para devolverle un folio corregido. */
     public boolean isAvailable(long reviewerId, long creatorId) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM usuarios u

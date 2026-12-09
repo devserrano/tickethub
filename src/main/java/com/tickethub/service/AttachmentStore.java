@@ -12,15 +12,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Component;
 
-/**
- * Guarda y lee los adjuntos con JDBC directo. Así la lista de un folio nunca carga el contenido de los archivos
- * (solo sus datos) y el contenido se lee únicamente al descargar uno.
- */
 @Component
 @RequiredArgsConstructor
 public class AttachmentStore {
 
-    /** Un archivo ya guardado, con su contenido, listo para descargar. */
     public record Stored(Long id, String nombre, String tipo, byte[] contenido) {
     }
 
@@ -49,10 +44,6 @@ public class AttachmentStore {
         return count == null ? 0 : count;
     }
 
-    /**
-     * Los adjuntos de un folio, del más viejo al más nuevo. Quien solo es solicitante ve "Soporte" en lugar del
-     * nombre del personal que subió un archivo (igual que en el historial).
-     */
     public List<AttachmentResponse> list(long folioId, boolean viewerIsStaff, long viewerId) {
         return jdbc.query("""
                 SELECT a.idAdjunto, a.nombreOriginal, a.tipo, a.tamano, a.creadoEn, a.idUsuario, u.rol,
@@ -68,7 +59,6 @@ public class AttachmentStore {
         }, folioId);
     }
 
-    /** El archivo con su contenido, solo si pertenece a ese folio (un id de otro folio responde vacío). */
     public Optional<Stored> find(long folioId, long attachmentId) {
         return jdbc.query("SELECT idAdjunto, nombreOriginal, tipo, contenido FROM adjuntos WHERE idAdjunto = ? AND idFolio = ?",
                 (rs, i) -> new Stored(rs.getLong("idAdjunto"), rs.getString("nombreOriginal"), rs.getString("tipo"),

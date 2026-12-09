@@ -8,7 +8,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Catálogo de estatus (tabla `estatus`). El significado se consulta aquí; los folios no lo copian (FLU-05). */
 @Entity
 @Table(name = "estatus")
 @Getter
@@ -36,5 +35,5 @@ public class Estatus {
     private boolean esFinal;
 
     @Column(nullable = false, length = 10)
-    private String relojSla; // CORRE, PAUSADO o DETENIDO
+    private String relojSla;
 }

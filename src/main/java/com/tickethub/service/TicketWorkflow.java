@@ -9,30 +9,23 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * El motor del flujo: la ÚNICA forma de cambiar el estatus de un folio. Así el estatus de `docGeneral` y el
- * trackeo no pueden desfasarse (riesgo R1). Siempre se llama dentro de la transacción del servicio que lo usa,
- * para que cambiar el trackeo y el folio sea todo o nada.
- */
+// cambia el estatus y guarda el historial
 @Component
 @RequiredArgsConstructor
 public class TicketWorkflow {
 
     private final BpmInstanceTrackerRepository trackerRepository;
 
-    /** Abre el primer paso de un folio recién creado. */
     public void open(Folio folio, TicketStatus status, Long assignedId, Long actorId, String action) {
         trackerRepository.save(newStep(folio, status, assignedId, actorId, action, Times.now()));
     }
 
-    /** Cierra el paso activo, abre el siguiente y deja el folio en el nuevo estatus. */
     public void moveTo(Folio folio, TicketStatus status, Long assignedId, Long actorId, String action) {
         Instant now = Times.now();
         BpmInstanceTracker current = trackerRepository.findByIdBpmManagerAndActivoTrue(folio.getIdBpmManager())
                 .orElseThrow(() -> new IllegalStateException("El folio " + folio.getId() + " no tiene paso activo"));
         current.setActivo(false);
         current.setTerminaEn(now);
-        // Se envía ya: la base permite una sola fila activa por folio, así que la vieja se cierra antes de abrir la nueva
         trackerRepository.saveAndFlush(current);
 
         trackerRepository.save(newStep(folio, status, assignedId, actorId, action, now));

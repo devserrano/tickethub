@@ -18,10 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Los números del tablero. Cuenta SOLO los folios que quien pregunta puede ver (las mismas reglas que
- * TicketAccess): el Administrador, todos; los demás, los que crearon, los de su bandeja o los que tienen asignados.
- */
+// numeros del dashboard segun el rol
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
@@ -29,9 +26,6 @@ public class DashboardService {
     private static final short FLUJO_SOLICITUD_TICKET = 1;
     private static final int RECENT = 5;
 
-    /** Qué folios ve cada quien. Los `?` se llenan con el id del usuario, tres veces (creador, revisor y agente). */
-    // Llevan un espacio al inicio a propósito: los bloques de texto de Java borran el espacio al final de "WHERE ",
-    // y sin él quedaría "WHERE1 = 1" (error de SQL que solo le pasaba al Administrador).
     private static final String VISIBLE_ALL = " 1 = 1";
     private static final String VISIBLE_OWN = " (g.idCreador = ? OR d.idRevisor = ? OR d.idAgente = ?)";
 
@@ -44,8 +38,7 @@ public class DashboardService {
         String visible = admin ? VISIBLE_ALL : VISIBLE_OWN;
         Object[] visibleParams = admin ? new Object[0] : new Object[]{user.getId(), user.getId(), user.getId()};
 
-        // Folios y vencidos por estatus (vencido = sigue abierto y ya pasó su límite de resolución)
-        Map<Short, int[]> counts = new HashMap<>(); // idEstatus -> {cantidad, vencidos}
+        Map<Short, int[]> counts = new HashMap<>();
         Object[] countParams = concat(new Object[]{LocalDateTime.now(ZoneOffset.UTC)}, visibleParams);
         jdbc.query("""
                 SELECT g.idEstatus, COUNT(*) AS n,
@@ -56,7 +49,6 @@ public class DashboardService {
             counts.put(rs.getShort("idEstatus"), new int[]{rs.getInt("n"), rs.getInt("vencidos")});
         }, countParams);
 
-        // Todos los estatus del flujo, aunque no tengan folios (la barra los muestra en cero)
         List<StatusCount> byStatus = estatusRepository.findAll().stream()
                 .filter(e -> e.getIdFlujo() == FLUJO_SOLICITUD_TICKET)
                 .sorted(Comparator.comparing(Estatus::getId))
@@ -87,7 +79,6 @@ public class DashboardService {
         return new DashboardResponse(total, open, inProgress, resolved, overdue, forYou(user), forYouLabel(user.getRol()), byStatus, recent);
     }
 
-    /** Lo que le toca hacer ahora a esta persona: lo de su rol, más lo suyo que espera una respuesta suya (102 o 106). */
     private int forYou(AuthenticatedUser user) {
         String roleCondition = switch (user.getRol()) {
             case ADMINISTRADOR -> "g.idEstatus = 101";

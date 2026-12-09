@@ -20,11 +20,6 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
-/**
- * Una fila de la tabla `usuarios`. Los atributos se llaman igual que las columnas (camelCase),
- * por eso casi no hace falta @Column. Los datos del bloqueo vigente viven aquí (BLO-03); el historial,
- * en la bitácora administrativa.
- */
 @Entity
 @Table(name = "usuarios")
 @Getter
@@ -35,11 +30,10 @@ import org.hibernate.type.SqlTypes;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL genera el id (AUTO_INCREMENT)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "idUsuario")
     private Long id;
 
-    /** 4000 + id. Se asigna después de guardar, con un valor temporal único mientras tanto (R5). */
     @Column(nullable = false, unique = true, length = 20)
     private String numeroUsuario;
 
@@ -59,10 +53,10 @@ public class User {
     private String telefono;
 
     @Column(nullable = false)
-    private String passHash; // nunca la contraseña en claro, solo el hash BCrypt
+    private String passHash;
 
-    @Enumerated(EnumType.STRING) // guarda "ADMINISTRADOR", no el número 3
-    @JdbcTypeCode(SqlTypes.VARCHAR) // la columna es VARCHAR, no un ENUM nativo de MySQL
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private Role rol;
 
@@ -71,7 +65,7 @@ public class User {
     private boolean bloqueado = false;
 
     @Column(length = 10)
-    private String tipoBloqueo; // BLOQUEO o BAJA
+    private String tipoBloqueo;
 
     @Column(length = 500)
     private String motivoBloqueo;

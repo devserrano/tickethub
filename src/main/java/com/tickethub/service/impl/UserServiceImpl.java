@@ -32,7 +32,6 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void changePassword(Long id, ChangePasswordRequest request) {
         User user = userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
-        // Se pide la actual aunque ya haya sesión: así, quien encuentre una sesión abierta no puede cambiar la clave
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassHash())) {
             throw new InvalidFieldException("currentPassword", "La contraseña actual no es correcta");
         }

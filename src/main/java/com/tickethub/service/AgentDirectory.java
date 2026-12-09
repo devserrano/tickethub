@@ -6,10 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * A qué agentes se les puede asignar un folio: no bloqueados, no de vacaciones y que no sean quien creó el folio
- * (ROL-14). Se usa para llenar el selector del Liberador y para validar su elección.
- */
+// agentes disponibles para asignar
 @Component
 @RequiredArgsConstructor
 public class AgentDirectory {
@@ -25,7 +22,6 @@ public class AgentDirectory {
 
     private final JdbcTemplate jdbc;
 
-    /** Los agentes disponibles, del que tiene menos pendientes al que más. `excludeUserId` es el creador del folio. */
     public List<AgentOption> available(long excludeUserId) {
         return jdbc.query(BASE + " ORDER BY pendientes ASC, u.idUsuario ASC",
                 (rs, i) -> new AgentOption(rs.getLong("idUsuario"), rs.getString("numeroUsuario"),

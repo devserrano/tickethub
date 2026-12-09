@@ -11,13 +11,6 @@ import org.springframework.util.StringUtils;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
-/**
- * Manda los correos de TicketHub con dos garantías (COR-01):
- * 1. Salen DESPUÉS de que la transacción se guardó (si se deshace, el correo no sale).
- * 2. Salen EN SEGUNDO PLANO, y si fallan solo se anota en el log: la acción del folio no se deshace.
- *
- * Para mandar uno, los demás servicios llaman a {@link #queue(EmailMessage)}.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,7 +21,6 @@ public class EmailService {
     private final ApplicationEventPublisher publisher;
     private final AppProperties properties;
 
-    /** Pide mandar un correo. Si hay una transacción en curso, espera a que se guarde; si no, sale de inmediato. */
     public void queue(EmailMessage message) {
         publisher.publishEvent(message);
     }
@@ -48,7 +40,6 @@ public class EmailService {
             transport.send(properties.mailFrom(), message.to(), message.subject(), html);
             log.info("Correo '{}' enviado", message.template());
         } catch (Exception e) {
-            // Nunca se propaga: un correo caído no debe romper el folio (COR-01)
             log.warn("No se pudo enviar el correo '{}': {}", message.template(), e.getMessage());
         }
     }

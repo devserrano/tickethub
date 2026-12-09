@@ -38,7 +38,7 @@ class JwtServiceTest {
     @Test
     @DisplayName("un token vencido se rechaza")
     void rejectsExpiredToken() {
-        JwtService jwt = service(SECRET, -1); // venció hace un minuto
+        JwtService jwt = service(SECRET, -1);
 
         assertThatThrownBy(() -> jwt.parse(jwt.generateToken(user)))
                 .isInstanceOf(ExpiredJwtException.class);
@@ -58,7 +58,7 @@ class JwtServiceTest {
     void rejectsTamperedToken() {
         JwtService jwt = service(SECRET, 60);
         String[] parts = jwt.generateToken(user).split("\\.");
-        String tampered = parts[0] + "." + parts[1] + "x." + parts[2]; // se modifica el contenido
+        String tampered = parts[0] + "." + parts[1] + "x." + parts[2];
 
         assertThatThrownBy(() -> jwt.parse(tampered)).isInstanceOf(JwtException.class);
     }

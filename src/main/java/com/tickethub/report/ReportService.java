@@ -8,7 +8,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Consulta todos los folios y arma con ellos el archivo de Excel. */
 @Service
 @RequiredArgsConstructor
 public class ReportService {
@@ -34,7 +33,6 @@ public class ReportService {
     private final JdbcTemplate jdbc;
     private final TicketReportBuilder builder = new TicketReportBuilder();
 
-    /** El Excel con todos los folios. Quién puede pedirlo (solo el Administrador) lo decide el controlador. */
     @Transactional(readOnly = true)
     public byte[] ticketsReport() {
         List<ReportRow> rows = jdbc.query(QUERY, (rs, i) -> new ReportRow(rs.getLong("idFolio"), rs.getString("titulo"),
@@ -48,7 +46,6 @@ public class ReportService {
         return builder.build(rows, com.tickethub.util.Times.now());
     }
 
-    /** Las fechas se guardan en UTC. */
     private static java.time.Instant instant(LocalDateTime value) {
         return value == null ? null : value.toInstant(ZoneOffset.UTC);
     }

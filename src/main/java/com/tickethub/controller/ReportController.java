@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// reporte en excel, solo admin
 @RestController
 @RequestMapping(ApiPaths.REPORTS)
 @RequiredArgsConstructor
@@ -23,7 +24,6 @@ public class ReportController {
 
     private final ReportService reportService;
 
-    /** El reporte de todos los folios en Excel. Solo el Administrador (ROL-09); cualquier otro rol recibe 403. */
     @GetMapping("/tickets")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<byte[]> tickets() {

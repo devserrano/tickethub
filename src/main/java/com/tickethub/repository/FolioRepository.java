@@ -10,10 +10,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface FolioRepository extends JpaRepository<Folio, Long> {
 
-    /**
-     * Lista de folios con lo necesario para mostrarla, en una sola consulta (sin N+1). Cada filtro es opcional:
-     * si llega vacío (null) no filtra. Así las cuatro listas (míos, bandeja, pendientes, todos) comparten consulta.
-     */
     @Query(value = """
             select new com.tickethub.dto.response.TicketSummary(
                 f.id, f.titulo, f.idEstatus, e.nombre, e.etiquetaSolicitante, p.clave,

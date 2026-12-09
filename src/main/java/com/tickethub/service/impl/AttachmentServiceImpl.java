@@ -50,7 +50,6 @@ public class AttachmentServiceImpl implements AttachmentService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        // El tipo sale del contenido, no de lo que el navegador dice: así no se cuela un .exe con nombre de .pdf
         String type = AttachmentRules.detectType(content)
                 .orElseThrow(() -> new InvalidFieldException("file", "Solo se aceptan imágenes JPG o PNG y archivos PDF"));
         if (store.count(ticketId) >= AttachmentRules.MAX_PER_TICKET) {
@@ -69,7 +68,6 @@ public class AttachmentServiceImpl implements AttachmentService {
         return store.find(ticketId, attachmentId).orElseThrow(() -> new ResourceNotFoundException("Archivo no encontrado"));
     }
 
-    /** El folio, solo si quien pregunta puede verlo; si no, 404 (no se revela que existe). */
     private Folio visibleFolio(Long ticketId, AuthenticatedUser actor) {
         Folio folio = folioRepository.findById(ticketId).orElseThrow(() -> new ResourceNotFoundException("Folio no encontrado"));
         FolioDetalle detalle = detalleRepository.findById(ticketId).orElseThrow(() -> new ResourceNotFoundException("Folio no encontrado"));

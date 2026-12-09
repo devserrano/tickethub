@@ -11,11 +11,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Un enlace de "olvidé mi contraseña" (tabla `tokensRecuperacion`). Se guarda solo el HASH del token: el token real
- * viaja únicamente en el correo, así que quien vea la base no puede usar los enlaces (AUT-08).
- * "Vigente" no se guarda: es `usadoEn` vacío y `venceEn` en el futuro.
- */
 @Entity
 @Table(name = "tokensRecuperacion")
 @Getter

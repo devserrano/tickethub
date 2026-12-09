@@ -10,7 +10,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Catálogo de categorías de un folio (tabla `categorias`). */
 @Entity
 @Table(name = "categorias")
 @Getter

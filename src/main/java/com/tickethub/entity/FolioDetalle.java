@@ -11,7 +11,6 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Toda la información del folio del flujo solicitudTicket (tabla `docTicketDetalle`), 1 a 1 con Folio. */
 @Entity
 @Table(name = "docTicketDetalle")
 @Getter
@@ -19,7 +18,6 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 public class FolioDetalle {
 
-    /** Es a la vez llave primaria y llave foránea de `docGeneral.idFolio`: se asigna a mano. */
     @Id
     @Column(name = "idFolio")
     private Long idFolio;
@@ -33,7 +31,7 @@ public class FolioDetalle {
     private Short idPrioridad;
 
     @Column(length = 10)
-    private String origenPrioridad; // GEMINI, OMISION o LIBERADOR
+    private String origenPrioridad;
 
     private Long idRevisor;
 

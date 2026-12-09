@@ -13,12 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/**
- * Crea los usuarios semilla al arrancar: el Administrador primero, luego uno por cada rol y al final
- * `sistema` (R6: lo bloquea el Administrador, así que tiene que existir antes). Flyway no lee variables
- * de entorno, por eso esto va aquí y no en un .sql: así la contraseña nunca queda escrita en el repo.
- * Es idempotente: si el correo ya existe no hace nada (no pisa contraseñas cambiadas).
- */
+// crea los usuarios iniciales si no existen
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -33,7 +28,6 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        // Encoder propio y no el bean de seguridad: así no dependemos del trabajo de auth y el hash es BCrypt estándar.
         var encoder = new BCryptPasswordEncoder();
         createIfMissing(encoder, ADMIN_EMAIL, "Administrador", "TicketHub", Role.ADMINISTRADOR, seed.adminPassword());
         createIfMissing(encoder, "liberador@tickethub.local", "Liberador", "TicketHub", Role.LIBERADOR, seed.demoPassword());
@@ -59,10 +53,6 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Usuario semilla creado: {} ({})", email, rol);
     }
 
-    /**
-     * El usuario técnico que firma las acciones automáticas (HIS-03). Nace bloqueado (BLO-07) y con un hash
-     * que no es BCrypt válido, así que nadie puede iniciar sesión con él. Lo bloquea el Administrador.
-     */
     private void createSystemUser() {
         if (exists(SYSTEM_EMAIL)) {
             return;
@@ -88,7 +78,6 @@ public class DataSeeder implements CommandLineRunner {
         return count != null && count > 0;
     }
 
-    /** Reemplaza el valor temporal por 4000 + id, en la misma transacción. */
     private void assignNumber(String email) {
         jdbc.update("UPDATE usuarios SET numeroUsuario = CAST(4000 + idUsuario AS CHAR) WHERE email = ?", email);
     }
