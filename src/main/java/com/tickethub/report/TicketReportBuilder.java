@@ -24,11 +24,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-/**
- * Arma el archivo de Excel del reporte de folios. No toca la base: recibe las filas ya consultadas, así se puede
- * probar sola. Todo lo que escribe una persona (título, nombres) se guarda como TEXTO: aunque alguien ponga
- * "=HYPERLINK(...)" de asunto, Excel lo muestra tal cual y no lo ejecuta.
- */
+// arma el excel
 public class TicketReportBuilder {
 
     private static final ZoneId MEXICO = ZoneId.of("America/Mexico_City");
@@ -51,7 +47,6 @@ public class TicketReportBuilder {
         }
     }
 
-    // ---------- Hoja "Folios" ----------
     private void ticketsSheet(XSSFWorkbook workbook, Styles styles, List<ReportRow> rows, Instant now) {
         Sheet sheet = workbook.createSheet("Folios");
         Row header = sheet.createRow(0);
@@ -86,10 +81,6 @@ public class TicketReportBuilder {
         sheet.setAutoFilter(new CellRangeAddress(0, Math.max(rows.size(), 1), 0, COLUMNS.length - 1));
     }
 
-    /**
-     * Cumplimiento del SLA de resolución de un folio. Si ya se resolvió: ¿llegó a tiempo? Si sigue abierto: ¿ya
-     * pasó el límite? Los cancelados no cuentan.
-     */
     static String sla(ReportRow r, Instant now) {
         if (r.idEstatus() == 108 || r.limiteResolucionEn() == null) {
             return "—";
@@ -100,7 +91,6 @@ public class TicketReportBuilder {
         return now.isAfter(r.limiteResolucionEn()) ? "Vencido" : "En tiempo";
     }
 
-    // ---------- Hoja "Resumen" ----------
     private void summarySheet(XSSFWorkbook workbook, Styles styles, List<ReportRow> rows, Instant generatedAt) {
         Sheet sheet = workbook.createSheet("Resumen");
         sheet.setColumnWidth(0, 34 * 256);
@@ -131,7 +121,6 @@ public class TicketReportBuilder {
         value.setCellStyle(styles.totalValue);
     }
 
-    /** Un bloque "título + filas etiqueta/cantidad". Devuelve la siguiente línea libre (deja una de separación). */
     private int block(Sheet sheet, Styles styles, int line, String title, Map<String, Long> data) {
         Row head = sheet.createRow(line++);
         text(head, 0, title, styles.header);
@@ -147,7 +136,6 @@ public class TicketReportBuilder {
         return line + 1;
     }
 
-    /** Cuenta folios por una etiqueta, en el orden del criterio dado (p. ej. el flujo de estatus, no el alfabético). */
     private Map<String, Long> count(List<ReportRow> rows, Function<ReportRow, String> label, Function<ReportRow, Integer> order) {
         Map<String, Integer> position = new LinkedHashMap<>();
         rows.forEach(r -> position.putIfAbsent(label.apply(r), order.apply(r)));
@@ -169,10 +157,9 @@ public class TicketReportBuilder {
         };
     }
 
-    // ---------- Celdas ----------
     private static void text(Row row, int column, String value, CellStyle style) {
         Cell cell = row.createCell(column);
-        cell.setCellValue(value == null ? "" : value); // siempre como texto, nunca como fórmula
+        cell.setCellValue(value == null ? "" : value);
         cell.setCellStyle(style);
     }
 
@@ -186,7 +173,6 @@ public class TicketReportBuilder {
         text(row, column, value == null ? "" : STAMP.format(value.atZone(MEXICO)), style);
     }
 
-    /** Los estilos se crean una sola vez por libro (Excel tiene un límite de estilos distintos). */
     private static final class Styles {
         final CellStyle header;
         final CellStyle body;

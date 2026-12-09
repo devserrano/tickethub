@@ -1,5 +1,4 @@
-// Prueba de errores: la API debe rechazar bien lo que está mal hecho.
-// Uso: k6 run -e EMAIL=usuario@tickethub.local -e PASSWORD=... k6/error-test.js
+// prueba de errores: la api debe rechazar lo malo
 import http from 'k6/http';
 import { check } from 'k6';
 

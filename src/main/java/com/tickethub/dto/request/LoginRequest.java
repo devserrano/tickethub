@@ -12,7 +12,6 @@ public record LoginRequest(
         @NotBlank(message = "La contraseña es obligatoria")
         String password) {
 
-    /** Se limpia antes de validar: un espacio al final del correo no debe hacer fallar el login. */
     public LoginRequest {
         email = Emails.normalize(email);
     }

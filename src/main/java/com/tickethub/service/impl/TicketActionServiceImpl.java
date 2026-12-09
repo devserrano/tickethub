@@ -38,6 +38,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+// acciones del folio: liberar, rechazar, cancelar, corregir, resolver, confirmar
 @Service
 @RequiredArgsConstructor
 public class TicketActionServiceImpl implements TicketActionService {
@@ -55,20 +56,15 @@ public class TicketActionServiceImpl implements TicketActionService {
     private final TicketMailer mailer;
     private final TicketMapper mapper;
 
-    /**
-     * Todo en una transacción: el cambio de estatus, el trackeo y el detalle se guardan juntos o no se guarda nada.
-     * READ_COMMITTED porque corregir un folio vuelve a repartirlo entre Liberadores (ver ReviewerAssigner).
-     */
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TicketResponse perform(Long id, TicketActionRequest request, AuthenticatedUser actor) {
         Folio folio = folioRepository.findById(id).orElseThrow(TicketActionServiceImpl::notFound);
         FolioDetalle detalle = detalleRepository.findById(id).orElseThrow(TicketActionServiceImpl::notFound);
         if (!TicketAccess.canView(folio, detalle, actor)) {
-            throw notFound(); // un folio ajeno responde como si no existiera (ROL-10)
+            throw notFound();
         }
 
-        // Primero "¿te toca a ti?" (403) y luego "¿es el momento?" (409)
         if (!TicketPolicy.actorAllows(request.action(), folio, detalle, actor)) {
             throw new AccessDeniedException("No tienes permiso para realizar esta acción sobre este folio.");
         }
@@ -90,12 +86,10 @@ public class TicketActionServiceImpl implements TicketActionService {
         return mapper.toResponse(folio, detalle, actor);
     }
 
-    /** REV-05: el Liberador asigna un agente. El SLA de respuesta se cumple en este momento (SLA-04). */
     private void release(Folio folio, FolioDetalle detalle, TicketActionRequest request, AuthenticatedUser actor, User owner) {
         if (request.agentId() == null) {
             throw new InvalidFieldException("agentId", "Elige al agente que atenderá el folio");
         }
-        // El agente debe estar disponible y no ser quien creó el folio (ROL-14)
         if (!agentDirectory.isAvailable(request.agentId(), folio.getIdCreador())) {
             throw new InvalidFieldException("agentId", "Ese agente no está disponible para este folio");
         }
@@ -109,7 +103,6 @@ public class TicketActionServiceImpl implements TicketActionService {
         mailer.assignedToOwner(owner, number, folio.getTitulo(), agent.getNombres() + " " + agent.getApellidoPaterno());
     }
 
-    /** REV-06: el Liberador rechaza con motivo; el folio vuelve al dueño para que lo corrija. */
     private void reject(Folio folio, FolioDetalle detalle, TicketActionRequest request, AuthenticatedUser actor, User owner) {
         String reason = requiredText(request.reason(), "reason", "Escribe el motivo", 500);
         detalle.setMotivoRechazo(reason);
@@ -124,10 +117,6 @@ public class TicketActionServiceImpl implements TicketActionService {
         mailer.cancelled(owner, Folios.formato(folio.getId()), folio.getTitulo(), reason);
     }
 
-    /**
-     * El dueño corrige solo lo que manda y reenvía (TIC-03). Vuelve al mismo Liberador si sigue disponible; si no,
-     * se reparte de nuevo. El tiempo que estuvo en 102 no cuenta para el SLA: las fechas límite se recorren (SLA-05).
-     */
     private void resubmit(Folio folio, FolioDetalle detalle, TicketActionRequest request, User owner) {
         if (request.titulo() != null) {
             folio.setTitulo(requiredText(request.titulo(), "titulo", "El título no puede quedar vacío", 120));
@@ -143,6 +132,7 @@ public class TicketActionServiceImpl implements TicketActionService {
 
         BpmInstanceTracker pausedStep = trackerRepository.findByIdBpmManagerAndActivoTrue(folio.getIdBpmManager())
                 .orElseThrow(() -> new IllegalStateException("El folio " + folio.getId() + " no tiene paso activo"));
+        // el tiempo que estuvo rechazado no cuenta para el SLA
         Duration pause = Duration.between(pausedStep.getIniciaEn(), Times.now());
         if (detalle.getLimiteRespuestaEn() != null) {
             detalle.setLimiteRespuestaEn(detalle.getLimiteRespuestaEn().plus(pause));
@@ -165,7 +155,6 @@ public class TicketActionServiceImpl implements TicketActionService {
         }
     }
 
-    /** El agente da la solución. El SLA de resolución se cumple en este momento (SLA-04). */
     private void resolve(Folio folio, FolioDetalle detalle, TicketActionRequest request, AuthenticatedUser actor, User owner) {
         String solution = requiredText(request.solution(), "solution", "Escribe la solución", 2000);
         Instant now = Times.now();
@@ -175,7 +164,6 @@ public class TicketActionServiceImpl implements TicketActionService {
         mailer.resolved(owner, Folios.formato(folio.getId()), folio.getTitulo(), solution);
     }
 
-    /** Texto obligatorio: no vacío ni solo espacios, y dentro del máximo. Devuelve el texto ya sin espacios sobrantes. */
     private static String requiredText(String value, String field, String emptyMessage, int max) {
         String text = value == null ? "" : value.trim();
         if (text.isEmpty()) {

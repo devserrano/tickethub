@@ -2,10 +2,7 @@ package com.tickethub.service;
 
 import java.util.Optional;
 
-/**
- * Las reglas sobre qué archivo se acepta. Se decide por el CONTENIDO real del archivo (sus primeros bytes), no por
- * la extensión ni por el tipo que declara quien lo sube: un programa .exe renombrado a .pdf se rechaza.
- */
+// valida tipo y tamaño de los archivos
 public final class AttachmentRules {
 
     public static final int MAX_BYTES = 5 * 1024 * 1024;
@@ -19,7 +16,6 @@ public final class AttachmentRules {
     private AttachmentRules() {
     }
 
-    /** El tipo real del archivo según su contenido, o vacío si no es JPG, PNG ni PDF. */
     public static Optional<String> detectType(byte[] data) {
         if (data == null || data.length < 5) {
             return Optional.empty();
@@ -37,10 +33,6 @@ public final class AttachmentRules {
         return Optional.empty();
     }
 
-    /**
-     * Un nombre seguro para guardar y mostrar: sin carpetas (../../etc), sin caracteres de control ni de
-     * dirección de texto, y de largo acotado. Si no queda nada, "archivo".
-     */
     public static String safeName(String original) {
         String name = original == null ? "" : original;
         name = name.replace('\\', '/');

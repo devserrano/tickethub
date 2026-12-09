@@ -1,6 +1,4 @@
-// Prueba de carga: usuarios consultando y creando folios al mismo tiempo.
-// Uso: k6 run -e EMAIL=usuario@tickethub.local -e PASSWORD=... k6/load-test.js
-// Para probar contra Railway: -e BASE_URL=https://tickethub-production-b2841789.up.railway.app
+// prueba de carga: hasta 20 usuarios
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
@@ -8,6 +6,7 @@ const BASE = __ENV.BASE_URL || 'http://localhost:8080';
 const json = { 'Content-Type': 'application/json' };
 
 export const options = {
+  // sube, se mantiene y baja
   stages: [
     { duration: '30s', target: 20 },
     { duration: '1m', target: 20 },
@@ -32,7 +31,7 @@ export default function (data) {
   check(http.get(`${BASE}/tickets?scope=MINE&page=0&size=10`, auth), { 'lista 200': (r) => r.status === 200 });
   check(http.get(`${BASE}/dashboard`, auth), { 'dashboard 200': (r) => r.status === 200 });
 
-  // Una de cada diez iteraciones crea un folio.
+  // 1 de cada 10 crea un folio
   if (Math.random() < 0.1) {
     const body = JSON.stringify({ titulo: 'Prueba de carga K6', descripcion: 'Folio generado por k6.', idCategoria: data.categoria });
     check(http.post(`${BASE}/tickets`, body, auth), { 'crear folio 201': (r) => r.status === 201 });

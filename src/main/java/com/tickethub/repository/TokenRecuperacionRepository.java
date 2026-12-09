@@ -12,7 +12,6 @@ public interface TokenRecuperacionRepository extends JpaRepository<TokenRecupera
 
     Optional<TokenRecuperacion> findByTokenHash(String tokenHash);
 
-    /** Deja sin efecto los enlaces anteriores de un usuario: así solo hay un enlace vivo a la vez. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update TokenRecuperacion t set t.usadoEn = :now where t.idUsuario = :idUsuario and t.usadoEn is null")
     int markAllUsed(@Param("idUsuario") Long idUsuario, @Param("now") Instant now);

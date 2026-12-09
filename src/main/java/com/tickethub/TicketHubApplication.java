@@ -7,9 +7,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@ConfigurationPropertiesScan // registra AppProperties
-@EnableAsync                 // correos asíncronos
-@EnableScheduling            // job de SLA
+@ConfigurationPropertiesScan
+@EnableAsync
+@EnableScheduling
 public class TicketHubApplication {
 
     public static void main(String[] args) {

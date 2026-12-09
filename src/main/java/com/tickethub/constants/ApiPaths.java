@@ -1,6 +1,5 @@
 package com.tickethub.constants;
 
-/** Rutas base de la API, en un solo lugar para no repetirlas como texto suelto. */
 public final class ApiPaths {
 
     public static final String AUTH = "/auth";

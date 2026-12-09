@@ -36,7 +36,6 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(LoginRequest request) {
-        // si el correo no existe, la contraseña no coincide o la cuenta está desactivada, esto lanza una excepción
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(Emails.normalize(request.email()), request.password()));
 
@@ -54,16 +53,16 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = User.builder()
-                .numeroUsuario(NumeroUsuario.temporal()) // único; se reemplaza abajo por 4000 + id
+                .numeroUsuario(NumeroUsuario.temporal())
                 .nombres(request.nombres())
                 .apellidoPaterno(request.apellidoPaterno())
                 .apellidoMaterno(request.apellidoMaterno())
                 .email(email)
                 .passHash(passwordEncoder.encode(request.password()))
-                .rol(Role.SOLICITANTE) // nadie se registra con un rol más alto; solo un ADMINISTRADOR los promueve
+                .rol(Role.SOLICITANTE)
                 .build();
         user = userRepository.save(user);
-        user.setNumeroUsuario(NumeroUsuario.definitivo(user.getId())); // misma transacción: se guarda al cerrar
+        user.setNumeroUsuario(NumeroUsuario.definitivo(user.getId()));
         return userMapper.toResponse(user);
     }
 }

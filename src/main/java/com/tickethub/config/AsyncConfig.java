@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-/** Permite @Async: los correos se mandan en otro hilo para no hacer esperar a quien hizo la acción (COR-01). */
 @Configuration
 @EnableAsync
 public class AsyncConfig {

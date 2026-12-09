@@ -11,7 +11,7 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
 
-/** Crea y valida los tokens JWT. Todo token va firmado con app.jwt.secret (JWT_SECRET). */
+// crea y valida el token (dura 60 min)
 @Service
 public class JwtService {
 
@@ -39,10 +39,6 @@ public class JwtService {
                 .compact();
     }
 
-    /**
-     * Valida la firma y la fecha de vencimiento y devuelve el contenido del token.
-     * Lanza JwtException si el token está alterado, vencido o mal formado.
-     */
     public Claims parse(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }

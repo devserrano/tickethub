@@ -5,7 +5,6 @@ import com.tickethub.entity.User;
 import com.tickethub.security.AuthenticatedUser;
 import org.springframework.stereotype.Component;
 
-/** Convierte entre la entidad y lo que se expone por la API. */
 @Component
 public class UserMapper {
 

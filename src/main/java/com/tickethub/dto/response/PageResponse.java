@@ -3,7 +3,6 @@ package com.tickethub.dto.response;
 import java.util.List;
 import org.springframework.data.domain.Page;
 
-/** Formato de toda lista paginada de la API (ver CONTRATO_API.md). */
 public record PageResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages) {
 
     public static <T> PageResponse<T> from(Page<T> page) {

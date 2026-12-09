@@ -19,10 +19,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-/** Reglas de acceso: qué rutas son públicas, cuáles piden token y cómo se valida ese token. */
+// que rutas son publicas y cuales piden token
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity // permite @PreAuthorize("hasRole('ADMINISTRADOR')") en los controllers y services
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -34,8 +34,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable) // no hay cookies de sesión, el token va en un header
-                .cors(Customizer.withDefaults())       // usa el bean de CorsConfig
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(authenticationEntryPoint)
@@ -47,7 +47,7 @@ public class SecurityConfig {
                                 ApiPaths.AUTH + "/forgot-password",
                                 ApiPaths.AUTH + "/reset-password").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        // Sin esto, un error interno se respondería como "falta el token"
+                        // para que un error no salga como "falta el token"
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
@@ -56,13 +56,12 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** BCrypt: guarda una huella irreversible de la contraseña, con "sal" aleatoria incluida. */
+    // las contraseñas se guardan con BCrypt
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    /** Lo usa el login para comparar correo y contraseña contra la base. */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();

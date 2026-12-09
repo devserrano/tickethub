@@ -23,7 +23,6 @@
     </properties>
 
     <dependencies>
-        <!-- API -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -38,7 +37,6 @@
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Seguridad -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
@@ -61,7 +59,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Datos -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -80,7 +77,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Correo y plantillas HTML de correo -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
@@ -90,14 +86,11 @@
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
 
-        <!-- Salud de la app (health check para la nube) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Utilidades -->
-        <!-- Reporte en Excel (.xlsx) -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
@@ -115,7 +108,6 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- Pruebas -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

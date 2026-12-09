@@ -11,7 +11,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** El ancla del trackeo: uno por folio. A él apuntan `docGeneral` (1 a 1) y el tracker (1 a muchos). */
 @Entity
 @Table(name = "bpmManager")
 @Getter

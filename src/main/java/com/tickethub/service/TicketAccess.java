@@ -4,10 +4,7 @@ import com.tickethub.entity.Folio;
 import com.tickethub.entity.FolioDetalle;
 import com.tickethub.security.AuthenticatedUser;
 
-/**
- * Quién puede ver un folio (ROL-06 a ROL-09). Si no puede, la API responde 404 y no 403: no se revela que existe.
- * El ADMINISTRADOR ve todo; cualquiera ve los que creó; el LIBERADOR, los de su bandeja; el AGENTE, los asignados.
- */
+// quien puede ver cada folio (si no puede, 404)
 public final class TicketAccess {
 
     private TicketAccess() {

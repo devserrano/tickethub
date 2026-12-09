@@ -29,13 +29,11 @@ public class UserController {
     private final UserService userService;
     private final AgentDirectory agentDirectory;
 
-    /** Quién soy según mi token. El front lo usa al abrir la app para saber si la sesión sigue viva. */
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal AuthenticatedUser principal) {
         return userService.getById(principal.getId());
     }
 
-    /** Cambiar mi propia contraseña. Pide la actual. */
     @PostMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
@@ -43,10 +41,6 @@ public class UserController {
         userService.changePassword(principal.getId(), request);
     }
 
-    /**
-     * Los agentes a los que se puede asignar un folio (el selector del Liberador). `excluding` es el creador del
-     * folio: nadie se asigna su propio folio (ROL-14). Solo Liberador y Administrador.
-     */
     @GetMapping("/agents")
     @PreAuthorize("hasAnyRole('LIBERADOR', 'ADMINISTRADOR')")
     public List<AgentOption> agents(@RequestParam(defaultValue = "0") long excluding) {

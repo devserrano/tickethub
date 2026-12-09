@@ -1,10 +1,5 @@
 package com.tickethub.enums;
 
-/**
- * Los 8 estatus del flujo solicitudTicket. El id y el reloj de SLA viven en la tabla `estatus`;
- * aquí se repiten para el código y una prueba automática compara el enum con la tabla (R11).
- * Las transiciones válidas se validan en el service de folios (cualquier otra responde 409).
- */
 public enum TicketStatus {
     ENVIADO(101, SlaClock.CORRE),
     RECHAZADO(102, SlaClock.PAUSADO),

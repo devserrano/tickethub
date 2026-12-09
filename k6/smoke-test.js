@@ -1,5 +1,4 @@
-// Prueba de humo: un usuario revisa que los endpoints principales respondan.
-// Uso: k6 run -e EMAIL=usuario@tickethub.local -e PASSWORD=... k6/smoke-test.js
+// prueba de humo: 1 usuario revisa que todo responda
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 

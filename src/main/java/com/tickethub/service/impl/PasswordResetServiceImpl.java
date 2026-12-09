@@ -26,11 +26,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// enlace de un solo uso, dura 30 min
 @Service
 @RequiredArgsConstructor
 public class PasswordResetServiceImpl implements PasswordResetService {
 
-    private static final int TOKEN_MINUTES = 30; // AUT-08
+    private static final int TOKEN_MINUTES = 30;
     private static final String INVALID_LINK = "El enlace venció o ya se usó. Pide uno nuevo.";
 
     private final SecureRandom random = new SecureRandom();
@@ -44,15 +45,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     @Transactional
     public void requestReset(ForgotPasswordRequest request) {
-        // Si el correo no existe o la cuenta está bloqueada no se hace nada Y se responde igual: no se revela nada
         userRepository.findByEmail(request.email()).filter(user -> !user.isBloqueado()).ifPresent(this::sendLink);
     }
 
     private void sendLink(User user) {
         Instant now = Times.now();
-        tokenRepository.markAllUsed(user.getId(), now); // solo el enlace más reciente sirve
+        tokenRepository.markAllUsed(user.getId(), now);
 
-        // 32 bytes aleatorios: imposible de adivinar. Al correo va el token; a la base, solo su hash.
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -81,7 +80,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .orElseThrow(() -> new InvalidFieldException("token", INVALID_LINK));
 
         user.setPassHash(passwordEncoder.encode(request.newPassword()));
-        tokenRepository.markAllUsed(user.getId(), now); // se gasta este y cualquier otro pendiente (un solo uso)
+        tokenRepository.markAllUsed(user.getId(), now);
     }
 
     private static String sha256(String text) {
@@ -89,7 +88,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e); // SHA-256 existe en toda JVM
+            throw new IllegalStateException(e);
         }
     }
 }

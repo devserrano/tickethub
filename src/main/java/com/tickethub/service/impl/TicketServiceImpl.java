@@ -45,13 +45,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+// crear y consultar folios
 @Service
 @RequiredArgsConstructor
 public class TicketServiceImpl implements TicketService {
 
     private static final short FLUJO_SOLICITUD_TICKET = 1;
     private static final int MAX_PAGE_SIZE = 50;
-    /** Toda prioridad nace MEDIA (GEM-02) y se marca como "por omisión". */
     private static final String DEFAULT_PRIORITY = "MEDIA";
 
     private final CategoriaRepository categoriaRepository;
@@ -67,10 +67,6 @@ public class TicketServiceImpl implements TicketService {
     private final TicketMapper mapper;
     private final SystemUser systemUser;
 
-    /**
-     * READ_COMMITTED: el reparto de Liberadores cuenta folios que otras transacciones acaban de guardar (REV-02).
-     * Todo es una sola transacción: si algo falla a la mitad no queda un folio a medias.
-     */
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TicketResponse create(CreateTicketRequest request, AuthenticatedUser actor) {
@@ -88,7 +84,7 @@ public class TicketServiceImpl implements TicketService {
 
         Folio folio = new Folio();
         folio.setIdFlujo(FLUJO_SOLICITUD_TICKET);
-        folio.setIdEstatus((short) TicketStatus.ENVIADO.getId()); // 101: el folio existe y tiene número
+        folio.setIdEstatus((short) TicketStatus.ENVIADO.getId());
         folio.setTitulo(request.titulo());
         folio.setIdCreador(actor.getId());
         folio.setIdBpmManager(manager.getId());
@@ -100,12 +96,12 @@ public class TicketServiceImpl implements TicketService {
         detalle.setIdCategoria(categoria.getId());
         detalle.setIdPrioridad(prioridad.getId());
         detalle.setOrigenPrioridad("OMISION");
+        // fechas limite del SLA segun la prioridad
         detalle.setLimiteRespuestaEn(now.plus(prioridad.getHorasRespuesta(), ChronoUnit.HOURS));
         detalle.setLimiteResolucionEn(now.plus(prioridad.getHorasResolucion(), ChronoUnit.HOURS));
 
         workflow.open(folio, TicketStatus.ENVIADO, null, actor.getId(), "CREATE");
 
-        // Reparto (TIC-07): del 101 pasa solo al 103 con el Liberador elegido. Si no hay ninguno, se queda en 101 (REV-03)
         Long reviewerId = reviewerAssigner.pick(actor.getId()).orElse(null);
         if (reviewerId != null) {
             workflow.moveTo(folio, TicketStatus.EN_LIBERACION, reviewerId, systemUser.id(), "ASSIGN_REVIEWER");
@@ -117,10 +113,6 @@ public class TicketServiceImpl implements TicketService {
         return mapper.toResponse(folio, detalle, actor);
     }
 
-    /**
-     * Correos de la creación (COR-04 y COR-05). Solo se ponen en cola: salen cuando esta transacción se guarda y en
-     * segundo plano, así que un correo caído no deshace el folio (COR-01).
-     */
     private void sendCreatedEmails(Folio folio, FolioDetalle detalle, Categoria categoria, AuthenticatedUser creator) {
         String folioNumber = Folios.formato(folio.getId());
         Estatus estatus = estatusRepository.findById(folio.getIdEstatus()).orElseThrow();
@@ -143,7 +135,6 @@ public class TicketServiceImpl implements TicketService {
     @Transactional(readOnly = true)
     public PageResponse<TicketSummary> list(TicketScope scope, int page, int size, AuthenticatedUser actor) {
         boolean admin = actor.getRol() == Role.ADMINISTRADOR;
-        // Cada alcance es la misma consulta con distintos filtros; los que no aplican van en null (no filtran)
         Page<TicketSummary> result = switch (scope) {
             case MINE -> find(actor.getId(), null, null, null, page, size);
             case INBOX -> {
@@ -168,7 +159,6 @@ public class TicketServiceImpl implements TicketService {
         return folioRepository.findSummaries(creator, status, reviewer, agent, PageRequest.of(safePage, safeSize));
     }
 
-    /** Cada lista es de un rol (y del Administrador). `null` = solo el Administrador. */
     private static void requireRole(AuthenticatedUser actor, Role role) {
         if (actor.getRol() != Role.ADMINISTRADOR && actor.getRol() != role) {
             throw new AccessDeniedException("Tu rol no puede ver esta lista.");
@@ -181,7 +171,7 @@ public class TicketServiceImpl implements TicketService {
         Folio folio = folioRepository.findById(id).orElseThrow(TicketServiceImpl::notFound);
         FolioDetalle detalle = detalleRepository.findById(id).orElseThrow(TicketServiceImpl::notFound);
         if (!TicketAccess.canView(folio, detalle, actor)) {
-            throw notFound(); // mismo error que si no existiera (ROL-10)
+            throw notFound();
         }
         return mapper.toResponse(folio, detalle, actor);
     }

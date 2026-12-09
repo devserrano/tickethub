@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+// rutas de folios y adjuntos
 @RestController
 @RequestMapping(ApiPaths.TICKETS)
 @RequiredArgsConstructor
@@ -41,7 +42,6 @@ public class TicketController {
     private final TicketActionService ticketActionService;
     private final AttachmentService attachmentService;
 
-    /** Cualquier rol con sesión puede crear un folio (ROL-05). */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TicketResponse create(@Valid @RequestBody CreateTicketRequest request,
@@ -49,7 +49,6 @@ public class TicketController {
         return ticketService.create(request, actor);
     }
 
-    /** Listas de folios: `scope` = MINE (por defecto), INBOX, ASSIGNED o ALL. */
     @GetMapping
     public PageResponse<TicketSummary> list(@RequestParam(defaultValue = "MINE") TicketScope scope,
                                             @RequestParam(defaultValue = "0") int page,
@@ -63,14 +62,12 @@ public class TicketController {
         return ticketService.getById(id, actor);
     }
 
-    /** Una acción del flujo: liberar, rechazar, cancelar, corregir, resolver o confirmar. */
     @PostMapping("/{id}/actions")
     public TicketResponse act(@PathVariable Long id, @Valid @RequestBody TicketActionRequest request,
                               @AuthenticationPrincipal AuthenticatedUser actor) {
         return ticketActionService.perform(id, request, actor);
     }
 
-    /** Sube un archivo al folio (JPG, PNG o PDF de hasta 5 MB; máximo 5 por folio). */
     @PostMapping(value = "/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public AttachmentResponse upload(@PathVariable Long id, @RequestParam("file") MultipartFile file,
@@ -78,7 +75,6 @@ public class TicketController {
         return attachmentService.upload(id, file, actor);
     }
 
-    /** Descarga un adjunto. Siempre como archivo (attachment): el navegador nunca lo abre dentro de la página. */
     @GetMapping("/{id}/attachments/{attachmentId}")
     public ResponseEntity<byte[]> download(@PathVariable Long id, @PathVariable Long attachmentId,
                                            @AuthenticationPrincipal AuthenticatedUser actor) {

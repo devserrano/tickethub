@@ -37,11 +37,11 @@ class TicketReportBuilderTest {
             Sheet folios = book.getSheet("Folios");
             assertThat(folios.getRow(0).getCell(0).getStringCellValue()).isEqualTo("Folio");
             assertThat(folios.getRow(0).getCell(14).getStringCellValue()).isEqualTo("SLA de resolución");
-            assertThat(folios.getLastRowNum()).isEqualTo(2); // encabezado + 2 folios
+            assertThat(folios.getLastRowNum()).isEqualTo(2);
             assertThat(folios.getRow(1).getCell(0).getStringCellValue()).isEqualTo("TH-0001");
             assertThat(folios.getRow(1).getCell(1).getStringCellValue()).isEqualTo("No abre el correo");
             assertThat(folios.getRow(1).getCell(3).getStringCellValue()).isEqualTo("Media");
-            assertThat(folios.getRow(2).getCell(13).getNumericCellValue()).isEqualTo(2.0); // adjuntos
+            assertThat(folios.getRow(2).getCell(13).getNumericCellValue()).isEqualTo(2.0);
         }
     }
 
@@ -51,7 +51,6 @@ class TicketReportBuilderTest {
         try (XSSFWorkbook book = open(new TicketReportBuilder().build(
                 List.of(row(1, "x", 104, "En proceso", "MEDIA", null, null)), NOW))) {
             Sheet folios = book.getSheet("Folios");
-            // 2026-12-04 15:00 UTC = 09:00 en la Ciudad de México (UTC-6)
             assertThat(folios.getRow(1).getCell(8).getStringCellValue()).isEqualTo("04/12/2026 09:00");
             assertThat(folios.getRow(1).getCell(7).getStringCellValue()).isEmpty();
             assertThat(folios.getRow(1).getCell(10).getStringCellValue()).isEmpty();
